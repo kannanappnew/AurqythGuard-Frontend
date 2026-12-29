@@ -197,3 +197,111 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
   const download = await downloadWait;
   expect(download.suggestedFilename()).toBe("quarterly-access-review.pdf");
 });
+
+
+test("investigator records an employee-linked finding and cannot self-review or close it", async ({ page }) => {
+  let entries: Array<Record<string, unknown>> = [];
+  let decisions: Array<Record<string, unknown>> = [];
+  let outstanding = 0;
+  const calls: string[] = [];
+
+  await page.route("**/api/v1/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    calls.push(`${request.method()} ${url.pathname}`);
+    if (url.pathname.endsWith("/identity/me")) {
+      await response(route, {
+        id: userId, displayName: "Taylor Morgan", email: "taylor@example.test",
+        role: "Company Owner", tenantId, branchName: "North",
+        permissions: ["support.investigate", "hr.manage", "branch.access.all"],
+      });
+      return;
+    }
+    if (url.pathname.endsWith("/identity/me/navigation")) {
+      await response(route, { items: [], version: "test-role-fallback" });
+      return;
+    }
+    if (url.pathname.endsWith("/dashboard/overview")) {
+      await response(route, { totalVisits: 0, changePercent: 0, teamPulse: null, activity: [], attention: { count: 0, items: [] } });
+      return;
+    }
+    if (url.pathname.endsWith("/support/investigations") && request.method() === "GET") {
+      await response(route, { items: [{
+        id: investigationId, ticketId: "ticket-001", title: "Attendance investigation",
+        summary: "Review the attendance discrepancy.", status: "Open",
+        updatedAt: "2026-12-29T10:00:00Z",
+      }] });
+      return;
+    }
+    if (url.pathname.endsWith(`/support/investigations/${investigationId}`) && request.method() === "GET") {
+      await response(route, {
+        investigation: {
+          id: investigationId, ticketId: "ticket-001", branchId, title: "Attendance investigation",
+          summary: "Review the attendance discrepancy.", status: "Open",
+          openedByUserId: userId, createdAt: "2026-12-29T09:00:00Z", updatedAt: "2026-12-29T10:00:00Z",
+        },
+        entries, evidenceRecords: [], evidenceCustody: [], decisions,
+        outstandingWork: { employeeExplanations: 0, customerConfirmations: 0, appeals: 0, decisionReviews: outstanding, total: outstanding },
+      });
+      return;
+    }
+    if (url.pathname.endsWith(`/support/investigations/${investigationId}/entries`) && request.method() === "POST") {
+      const payload = request.postDataJSON() as Record<string, unknown>;
+      expect(payload).toMatchObject({
+        entryType: "Finding", body: "The check-in conflicts with the approved shift record.", subjectEmployeeId: employeeId,
+      });
+      entries = [{
+        id: findingId, authorUserId: userId, entryType: "Finding", body: String(payload.body),
+        subjectEmployeeId: employeeId, createdAt: "2026-12-29T10:05:00Z",
+      }];
+      await response(route, entries[0], 201);
+      return;
+    }
+    if (url.pathname.endsWith(`/support/investigations/${investigationId}/decisions`) && request.method() === "POST") {
+      const payload = request.postDataJSON() as Record<string, unknown>;
+      expect(payload).toMatchObject({
+        employeeId, findingEntryId: findingId, recommendation: "FurtherReview",
+        rationale: "A separate HR assessment is required.",
+      });
+      decisions = [{
+        id: decisionId, findingEntryId: findingId, employeeId,
+        recommendation: "FurtherReview", rationale: String(payload.rationale),
+        recommendedByUserId: userId, createdAt: "2026-12-29T10:06:00Z", review: null,
+      }];
+      outstanding = 1;
+      await response(route, decisions[0], 201);
+      return;
+    }
+    if (url.pathname.endsWith("/support/investigations/00000000-0000-4000-8000-000000000105/risk-signals") ||
+        url.pathname.includes("/explanations") || url.pathname.includes("/confirmations") ||
+        url.pathname.includes("/appeals")) {
+      await response(route, { items: [] });
+      return;
+    }
+    await response(route, { title: "Unexpected API request", path: url.pathname }, 404);
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Taylor Morgan").first()).toBeVisible();
+  await page.getByRole("button", { name: "Investigation centre" }).click();
+  await page.getByRole("button", { name: /Attendance investigation/ }).click();
+  await expect(page.getByRole("heading", { name: /Attendance investigation/ })).toBeVisible();
+
+  await page.getByLabel("Entry type").selectOption("Finding");
+  await page.getByLabel("Subject employee ID").fill(employeeId);
+  await page.getByLabel("Record details").fill("The check-in conflicts with the approved shift record.");
+  await page.getByRole("button", { name: "Save entry" }).click();
+
+  await expect(page.getByText("The check-in conflicts with the approved shift record.")).toBeVisible();
+  await page.getByLabel("Employee to whom the finding belongs").fill(employeeId);
+  await page.getByLabel("Employee-linked finding").selectOption(findingId);
+  await page.getByLabel("Recommendation").selectOption("FurtherReview");
+  await page.getByLabel("Recommendation rationale").fill("A separate HR assessment is required.");
+  await page.getByRole("button", { name: "Submit recommendation for HR review" }).click();
+
+  await expect(page.getByText("Awaiting an independent review by an authorized HR administrator.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close investigation" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
+  expect(calls).toContain(`POST /api/v1/support/investigations/${investigationId}/entries`);
+  expect(calls).toContain(`POST /api/v1/support/investigations/${investigationId}/decisions`);
+});
