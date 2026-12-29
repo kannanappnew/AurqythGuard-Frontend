@@ -109,7 +109,7 @@ test("HR Admin reviews a pending investigation without investigator access", asy
   await expect(page.getByText("Attendance investigation")).toBeVisible();
   await expect(page.getByText("Alex Employee")).toBeVisible();
   await expect(page.getByText("Attendance record differs from approved schedule.")).toBeVisible();
-  await expect(page.getByText(/Verified/)).toBeVisible();
+  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
 
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download & verify/ }).click();
@@ -158,7 +158,7 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
       return;
     }
     if (url.pathname.endsWith("/compliance/evidence") && request.method() === "POST") {
-      uploadPayload = request.postData() ?? "";
+      uploadPayload = request.postDataBuffer()?.toString("utf8") ?? "";
       const item = {
         id: "00000000-0000-4000-8000-000000000301", code: "AG-SEC-001", title: "Access review",
         branchId, fileName: "quarterly-access-review.pdf", contentType: "application/pdf",
@@ -295,7 +295,7 @@ test("investigator records an employee-linked finding and cannot self-review or 
   await expect(page.getByText("The check-in conflicts with the approved shift record.")).toBeVisible();
   await page.getByLabel("Employee to whom the finding belongs").fill(employeeId);
   await page.getByLabel("Employee-linked finding").selectOption(findingId);
-  await page.getByLabel("Recommendation").selectOption("FurtherReview");
+  await page.getByLabel("Recommendation", { exact: true }).selectOption("FurtherReview");
   await page.getByLabel("Recommendation rationale").fill("A separate HR assessment is required.");
   await page.getByRole("button", { name: "Submit recommendation for HR review" }).click();
 
