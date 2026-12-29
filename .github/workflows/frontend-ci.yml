@@ -6,6 +6,7 @@ on:
       - main
       - "fix/**"
       - "feature/**"
+      - "chore/**"
       - "integration/complete-contract-gap-closure"
   pull_request:
     branches:
@@ -21,9 +22,9 @@ concurrency:
 
 jobs:
   validate:
-    name: Typecheck, tests and production build
+    name: Typecheck, tests, build and container smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,6 +46,40 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Build production web container
+        run: docker build --pull --build-arg VITE_API_BASE_URL=https://api.example.test/api/v1 -t aurqythguard-web:ci .
+
+      - name: Smoke-test unprivileged web container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name aurqythguard-web-smoke --publish 127.0.0.1:8080:8080 aurqythguard-web:ci
+          cleanup() {
+            docker logs aurqythguard-web-smoke || true
+            docker rm --force aurqythguard-web-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          runtime_uid="$(docker exec aurqythguard-web-smoke id -u)"
+          test "$runtime_uid" != "0"
+
+          ready=false
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            echo "Container did not become healthy; diagnostic output follows."
+            docker logs aurqythguard-web-smoke
+            exit 1
+          fi
+
+          curl --fail --silent --show-error http://127.0.0.1:8080/does-not-exist-route | grep -qi "<html"
+          curl --fail --silent --show-error --head http://127.0.0.1:8080/does-not-exist-route | grep -qi "^X-Content-Type-Options: nosniff"
 
   onboarding-e2e:
     name: Company onboarding browser E2E

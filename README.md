@@ -1,32 +1,41 @@
 # AurqythGuard Frontend
 
-React web client for the AurqythGuard workforce platform.
+React + TypeScript web client for the AurqythGuard workforce platform.
 
-## Implemented web workflows
+## Connected web workflows
 
-The web application currently provides a company workspace with connected API workflows for:
-- Authentication, refresh-cookie sessions, MFA handling and permission-aware navigation.
-- Dashboard overview and employee/branch management.
-- Attendance review, employee attendance history, correction requests and reviews.
-- Schedules, branch geofences, live location snapshots and aggregated location heatmaps.
-- Tasks, visits, leave, expenses and payroll records supported by the current API.
-- Employee document upload/list/download, device management and tenant-scoped audit history.
-- Employee self-service screens for supported attendance and workforce operations.
+The current web application integrates with the backend for:
+- Authentication, MFA, browser refresh-cookie sessions, session revocation and registered-device management.
+- Company onboarding, tenant/branch/employee administration and permission-aware navigation.
+- Attendance recording and review, correction/exception queues, schedules, leave and work-mode policies.
+- Geofences, alert policy, branch-scoped alert acknowledgement/resolution, live location snapshots and aggregated heatmaps.
+- Tasks, visits, expenses, CRM leads/campaigns, territories and route/stop planning.
+- Customer portal, visit OTP/QR verification, feedback and customer confirmations.
+- Support tickets and human-reviewed investigation workflows, including risk-signal review, employee explanations, customer confirmations and appeals.
+- Employee self-service, payroll records, document upload/download, templates, acknowledgements and retention workflows.
+- Notification inbox/preferences/acknowledgements, reporting, CSV/XLSX exports, and platform tenant/subscription/billing/support/audit surfaces.
 
-The frontend deliberately displays unavailable states for product areas that do not yet have backend APIs. A navigation entry or design concept does not mean that workflow is implemented.
+A visible navigation entry is not proof of a complete workflow. The frontend uses unavailable states where a route or external capability is not implemented/configured. The backend remains authoritative for identity, tenant isolation, branch scope and permissions.
 
-## Not yet implemented end-to-end
+## Known end-to-end limitations
 
-The current API contract does not provide complete workflows for customer verification, CRM leads/campaigns, route planning and territories, schedule exceptions and work-mode policies, attendance exception management, full HR support and employee lifecycle, statutory payroll and PDF payslips, document signing/letters/retention, notification inbox and delivery receipts, reporting/export analytics, fraud investigations, or platform-wide tenant/subscription administration.
+The current release is not a claim of full production completion. Important outstanding capabilities and acceptance gates include:
+- Qualified electronic signatures, controlled signature evidence and legally governed letter issuance. A document acknowledgement is not a qualified e-signature.
+- Immutable binary investigation evidence and chain-of-custody, plus governed findings and disciplinary decision records. Risk signals and investigation responses are human-reviewed and do not automatically score or discipline employees.
+- Authentication/security-event telemetry, platform announcements and compliance evidence management.
+- External FCM/APNs/email/SMS adapters and credentials, plus provider delivery acceptance tests.
+- Real Microsoft Entra owner-verification/platform-admin acceptance in the target tenant and approved public client configuration.
+- Razorpay test-mode paired API/webhook acceptance using configured secrets; production payment activation is separate.
+- Azure private document storage, malware scanning, production Data Protection keys, database role separation, HTTPS/CORS/proxy configuration and backup/restore drills in the target environment.
+- Full paired frontend/backend E2E, performance, accessibility and security acceptance against an isolated staging environment.
 
-See [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the connected route inventory and known API gaps. These areas must remain visibly unavailable until both the backend capability and frontend workflow are implemented and tested.
+See [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the route inventory and current backend gaps. See the backend security, deployment and provider runbooks before configuring a real environment.
 
 ## Authentication providers
 
-- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_CLIENT_ID` and the exposed API `VITE_ENTRA_API_SCOPE`.
-- Field Manager, Regional Manager, Finance Manager, Auditor, Field Employee and Customer use tenant-code/email/password authentication.
-- The frontend never decides a user's permissions. The backend validates the provider token, resolves the internal identity and enforces tenant-scoped permissions.
-- See the backend `docs/ENTRA_AUTHENTICATION.md` runbook for administrator identity provisioning.
+- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_CLIENT_ID` and the public API scope.
+- Other supported workforce and customer roles use tenant-code/email/password authentication where enabled by the backend.
+- Never treat client navigation as an authorization boundary; the backend verifies the token and permission on every protected request.
 
 ## Technology
 
@@ -54,17 +63,29 @@ npm run test
 npm run build
 ```
 
-A successful CI run is required for every proposed change. A passing frontend build does not prove that a deployed backend, external providers, or complete end-to-end workflows are operational.
+CI also builds and smoke-tests the production container and runs the company-onboarding browser E2E tests. A green frontend build does not prove external providers, a deployed API or target-environment configuration are operational.
+
+## Container deployment
+
+Build the static web image:
+
+```bash
+docker build --pull \
+  --build-arg VITE_API_BASE_URL=https://api.example.com/api/v1 \
+  -t aurqythguard-web:local .
+docker run --rm -p 8080:8080 aurqythguard-web:local
+```
+
+The production image serves the PWA with unprivileged Nginx on port `8080`, provides `/healthz`, uses SPA route fallback and applies browser security/cache headers. Only public Vite values may be supplied at build time. Never pass database, JWT, bootstrap, payment, webhook, SMTP or provider secrets to the frontend image.
 
 ## Security boundaries
 
 - Access tokens are held in memory; browser refresh tokens use HttpOnly cookies.
 - Backend authorization and tenant/branch isolation remain authoritative.
-- Navigation visibility is not an authorization boundary.
 - Employee location must be limited to disclosed and authorized work activity.
 - Authenticated API responses are excluded from PWA caching.
-- Never place database, JWT, bootstrap, webhook, SMTP or provider secrets in frontend configuration.
+- Production frontend and API must both use HTTPS with an exact CORS origin and persistent secure Data Protection keys.
 
 ## Mobile application boundary
 
-The separate Flutter employee application is not part of this repository's web implementation and is not modified by this frontend work.
+The separate Flutter employee application is not part of this repository's web implementation and is not modified by this work.
