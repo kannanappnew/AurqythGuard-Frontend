@@ -17,14 +17,17 @@ All endpoints are tenant-scoped by the authenticated principal. The server deriv
 - `POST /api/v1/support/tickets/{ticketId}/investigations` — create an investigation with `{ title, summary }` linked to an existing support ticket.
 - `GET /api/v1/support/investigations?page=1&pageSize=50&status=...` — branch-scoped paginated investigation queue; page size is capped at 100.
 - `GET /api/v1/support/investigations/{investigationId}` — returns `{ investigation, entries }`.
-- `POST /api/v1/support/investigations/{investigationId}/entries` — add `{ entryType: "Note" | "Finding", body }`. Evidence entries cannot be created by submitting a caller-controlled storage reference.
-- `POST /api/v1/support/investigations/{investigationId}/evidence` — multipart form upload with `file` and optional `description`. Supports PDF, PNG and JPEG up to 25 MB. The backend checks the file signature, stores the object through the application storage abstraction, creates the evidence entry, and audits the upload. The tenant and branch are derived from the investigation record.
-- `GET /api/v1/support/investigations/{investigationId}/evidence/{entryId}` — download only an evidence entry attached to that investigation, after tenant, branch and permission checks. Responses use private no-store caching and `X-Content-Type-Options: nosniff`.
+- `POST /api/v1/support/investigations/{investigationId}/entries` — add `{ entryType: "Note" | "Finding", body, subjectEmployeeId? }`. A Finding must include a subject employee in the same tenant and branch. Evidence entries cannot be created by submitting a caller-controlled storage reference.
+- `POST /api/v1/support/investigations/{investigationId}/evidence` — multipart form upload with `file` and optional `description`. Supports PDF, PNG and JPEG up to 25 MB. The backend checks the file signature, scans through the configured document-scanning storage abstraction, persists size and SHA-256, creates an append-only Uploaded custody event and audits the upload. The tenant and branch are derived from the investigation record.
+- `GET /api/v1/support/investigations/{investigationId}/evidence/{entryId}` — download only an evidence entry attached to that investigation, after tenant, branch and permission checks. SHA-256 and file size are verified before the file is returned; mismatches block download and append an IntegrityMismatch custody event. Responses use private no-store caching and `X-Content-Type-Options: nosniff`.
+- `GET /api/v1/support/investigations/{investigationId}/evidence/{entryId}/custody` — read the append-only upload/download/integrity event trail.
+- `GET/POST /api/v1/support/investigations/{investigationId}/decisions` — list or create a human-reviewed decision recommendation; the recommendation must refer to a Finding entry linked to the same employee.
+- `POST /api/v1/support/investigation-decisions/{decisionId}/review` — separate HR accept/reject with mandatory rationale; the reviewer must differ from the recommender.
 - `PATCH /api/v1/support/investigations/{investigationId}/state` — supported actions: start, close and reopen.
 
-## Not implemented by this contract
+## Decision boundaries
 
-Employee explanation requests, customer confirmation requests, risk scoring, disciplinary decisions and appeal reviews are not backed by these APIs. They must not be shown as operational until separate domain workflows, authorization rules, audit trails, persistence and integration tests are implemented. This contract does not claim these workflows are complete.
+Employee explanations, customer confirmations, risk-signal review and appeals are covered by the investigation lifecycle APIs described below. Recommendations and HR decisions are separate records: they do not create an automated fraud score or automatically impose discipline. A decision is not final until an independent HR reviewer records an accept/reject outcome. Legacy evidence remains unverified until re-uploaded.
 
 
 ## Investigation lifecycle extensions

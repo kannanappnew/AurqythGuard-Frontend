@@ -27,6 +27,8 @@ const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeS
 const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
 const CustomerQrIssuerPage = lazy(() => import("./features/customer/CustomerQrIssuerPage"));
 const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
+const ComplianceEvidencePage = lazy(() => import("./features/compliance/ComplianceEvidencePage"));
+const PlatformSecurityCompliancePage = lazy(() => import("./features/platform/PlatformSecurityCompliancePage"));
 const SupportDeskPage = lazy(() => import("./features/support/SupportDeskPage"));
 const NotificationInboxPage = lazy(() => import("./features/notifications/NotificationInboxPage"));
 const ReportsAnalyticsPage = lazy(() => import("./features/reports/ReportsAnalyticsPage"));
@@ -304,6 +306,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformBillingInvoicesPage />
           ) : portal === "platform" && active === "Platform announcements" ? (
             <PlatformAnnouncementsPage />
+          ) : portal === "platform" && ["Security centre", "Security & compliance"].includes(active) ? (
+            <PlatformSecurityCompliancePage />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
           ) : portal === "company" && active === "Customer QR codes" ? (
@@ -332,8 +336,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <NotificationInboxPage />
           ) : portal === "company" && ["Reports & analytics", "Performance analytics", "Daily reports", "Advanced analytics", "Territory analytics"].includes(active) ? (
             <ReportsAnalyticsPage reportKind={active === "Performance analytics" ? "performance" : active === "Daily reports" ? "daily" : active === "Advanced analytics" ? "advanced" : active === "Territory analytics" ? "territory" : "overview"} />
+          ) : portal === "company" && active === "Privacy & compliance" && ["Company Owner", "Company Admin", "HR Admin"].includes(role) ? (
+            <ComplianceEvidencePage />
           ) : portal === "company" && active === "Investigation centre" ? (
-            <InvestigationCentrePage />
+            <InvestigationCentrePage canReviewDecisions={["Company Owner", "Company Admin", "HR Admin"].includes(role)} />
           ) : portal === "company" && active === "Tickets" && role !== "Field Employee" ? (
             <SupportDeskPage />
           ) : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? (

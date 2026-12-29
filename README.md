@@ -11,9 +11,11 @@ The current web application integrates with the backend for:
 - Geofences, alert policy, branch-scoped alert acknowledgement/resolution, live location snapshots and aggregated heatmaps.
 - Tasks, visits, expenses, CRM leads/campaigns, territories and route/stop planning.
 - Customer portal, visit OTP/QR verification, feedback and customer confirmations.
-- Support tickets and human-reviewed investigation workflows, including risk-signal review, employee explanations, customer confirmations and appeals.
+- Support tickets and human-reviewed investigation workflows, including risk-signal review, employee explanations, customer confirmations, appeals, employee-linked findings, SHA-256 evidence custody and independent HR decisions.
+- Tenant compliance control evidence submission, malware-scanned file storage, integrity verification and platform-admin review.
+- Platform authentication/session security-event feed and summary, separate from administrative audit history.
 - Employee self-service, payroll records, document upload/download, templates, acknowledgements and retention workflows.
-- Notification inbox/preferences/acknowledgements, reporting, CSV/XLSX exports, and platform tenant/subscription/billing/support/audit surfaces.
+- Notification inbox/preferences/acknowledgements, reporting, CSV/XLSX exports, and platform tenant/subscription/billing/support/audit/announcements surfaces.
 
 A visible navigation entry is not proof of a complete workflow. The frontend uses unavailable states where a route or external capability is not implemented/configured. The backend remains authoritative for identity, tenant isolation, branch scope and permissions.
 
@@ -21,15 +23,15 @@ A visible navigation entry is not proof of a complete workflow. The frontend use
 
 The current release is not a claim of full production completion. Important outstanding capabilities and acceptance gates include:
 - Qualified electronic signatures, controlled signature evidence and legally governed letter issuance. A document acknowledgement is not a qualified e-signature.
-- Immutable binary investigation evidence and chain-of-custody, plus governed findings and disciplinary decision records. Risk signals and investigation responses are human-reviewed and do not automatically score or discipline employees.
-- Authentication/security-event telemetry, platform announcements and compliance evidence management.
+- Qualified electronic signatures, legally governed signing and certificate validation. Acknowledgement and internal decision records are not qualified electronic signatures.
+- SIEM export/real-time alerting, formal security incident response automation and target-environment event retention/KMS validation. The current platform security feed is an API review surface, not a SIEM.
 - External FCM/APNs/email/SMS adapters and credentials, plus provider delivery acceptance tests.
 - Real Microsoft Entra owner-verification/platform-admin acceptance in the target tenant and approved public client configuration.
 - Razorpay test-mode paired API/webhook acceptance using configured secrets; production payment activation is separate.
 - Azure private document storage, malware scanning, production Data Protection keys, database role separation, HTTPS/CORS/proxy configuration and backup/restore drills in the target environment.
 - Full paired frontend/backend E2E, performance, accessibility and security acceptance against an isolated staging environment.
 
-See [docs/API_CONTRACT.md](docs/API_CONTRACT.md) for the route inventory and current backend gaps. See the backend security, deployment and provider runbooks before configuring a real environment.
+See the `contracts/` directory for frontend/backend route contracts and workflow boundaries. The compliance control register is internal and does not confer ISO/SOC or other certification; platform evidence acceptance is not an external audit opinion. See the backend security, deployment and provider runbooks before configuring a real environment.
 
 ## Authentication providers
 

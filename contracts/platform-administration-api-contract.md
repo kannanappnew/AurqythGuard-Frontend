@@ -33,10 +33,14 @@ Approval is disabled in the browser until ownerVerified === true; this is a usab
 
 - `GET /platform/usage` — tenant/service usage and configured limits.
 - `GET /platform/invoices` — invoice history, currency, totals, due dates and payment status.
-- `GET /platform/security/events` — security events visible to platform security operators.
+- `GET /platform/security/events` and `GET /platform/security/summary` — platform-admin-only authentication/session security event feed and summaries with filters and bounded date ranges. Event details are privacy-minimised and do not contain credentials, raw tokens, email addresses or raw IP addresses.
 - `GET /platform/audit` — immutable platform and tenant administration audit events.
 - `GET /platform/support/tickets` — platform support queue.
-- `GET /platform/compliance/controls` — control inventory and evidence/review status.
+- `GET /platform/compliance/controls` and `POST /platform/compliance/controls` — internal control catalogue inventory and creation.
+- `POST /platform/compliance/controls/{controlId}/deactivate` — deactivate an internal control.
+- `GET /platform/compliance/evidence` — tenant submissions across the platform.
+- `POST /platform/compliance/evidence/{evidenceId}/review` — one-time accept/reject review with required rationale.
+- `GET /platform/compliance/evidence/{evidenceId}/download` — download after SHA-256 verification.
 
 ## Announcements
 
