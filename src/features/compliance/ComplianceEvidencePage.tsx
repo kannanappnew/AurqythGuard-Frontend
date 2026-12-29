@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck2, FileUp, RefreshCw, ShieldCheck } from "lucide-react";
 import { api } from "../../lib/api";
-import { validateComplianceEvidenceFile, validateComplianceReviewRationale } from "./compliancePolicy";
+import { validateComplianceEvidenceFile } from "./compliancePolicy";
 
 type Row = Record<string, unknown>;
 type Control = { id: string; code: string; framework: string; title: string; description: string; owner: string };
@@ -72,12 +72,14 @@ export default function ComplianceEvidencePage() {
   const upload = useMutation({
     mutationFn: async () => {
       if (!controlId) throw new Error("Choose an internal control.");
-      const fileError = validateComplianceEvidenceFile(file);
+      const selectedFile = file;
+      if (!selectedFile) throw new Error("Choose a PDF, PNG or JPEG evidence file.");
+      const fileError = validateComplianceEvidenceFile(selectedFile);
       if (fileError) throw new Error(fileError);
       if (description.trim().length === 0 || description.trim().length > 2000)
         throw new Error("Enter an evidence description of up to 2,000 characters.");
       const data = new FormData();
-      data.append("file", file);
+      data.append("file", selectedFile);
       data.append("controlId", controlId);
       if (branchId.trim()) data.append("branchId", branchId.trim());
       if (description.trim()) data.append("description", description.trim());
