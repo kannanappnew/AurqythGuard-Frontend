@@ -25,6 +25,7 @@ const HRManagementPage = lazy(() => import("./features/hr/HRManagementPage"));
 const DocumentsPayrollPage = lazy(() => import("./features/hr/DocumentsPayrollPage"));
 const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeSelfServicePage"));
 const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
+const CustomerSupportPage = lazy(() => import("./features/customer/CustomerSupportPage"));
 const CustomerQrIssuerPage = lazy(() => import("./features/customer/CustomerQrIssuerPage"));
 const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
 const InvestigationDecisionReviewsPage = lazy(() => import("./features/investigations/InvestigationDecisionReviewsPage"));
@@ -309,7 +310,9 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           {noticeOpen && <div className="notice-panel"><div className="notice-head"><strong>Notifications</strong><span>{notificationsQuery.data?.filter(item=>!item.read).length ?? "—"} unread</span><button onClick={() => { setActive("Notifications"); setNoticeOpen(false); }}>View inbox</button></div>{notificationsQuery.isLoading?<div className="notice-empty">Loading notifications…</div>:notificationsQuery.isError?<div className="notice-empty">Notifications are temporarily unavailable.</div>:notificationsQuery.data?.length?notificationsQuery.data.map(item=><div className="notice-item" key={item.id}><i className={`notice-${item.severity}`}/><div><strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.createdAt).toLocaleString()}</small></div></div>):<div className="notice-empty">You are all caught up.</div>}</div>}
 
           <Suspense fallback={<div className="page-loading" role="status" aria-live="polite">Loading workspace…</div>}>
-          {portal === "customer" ? (
+          {portal === "customer" && active === "Help & support" ? (
+            <CustomerSupportPage />
+          ) : portal === "customer" ? (
             <CustomerPortal activeSection={active} />
           ) : portal === "platform" && active === "Platform overview" ? (
             <PlatformPortal onNavigate={setActive} />

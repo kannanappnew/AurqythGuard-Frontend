@@ -107,6 +107,7 @@ The public application flow does not create a tenant or local-password account. 
 - `GET /customer/profile`, `PATCH /customer/profile/contact`, `GET /customer/visits`, `GET /customer/locations` and `GET /customer/summary`.
 - `POST /customer/visits/{visitId}/verification/otp`, `POST /customer/visits/{visitId}/verification/confirm-otp` and `POST /customer/visits/{visitId}/verification/confirm-qr`.
 - Visit rejection, feedback, reporting and response history are available under `/customer/visits/{visitId}`.
+- Customer-owned support requests use `POST /support/tickets` (the backend derives the branch from the authenticated customer's active account), `GET /support/tickets/me`, `GET /support/tickets/{ticketId}` and `POST /support/tickets/{ticketId}/messages`. Requesters see only their own tickets and public replies; customer principals cannot access the staff queue, assignment, internal notes or investigation controls.
 - The API derives customer, tenant and visit ownership from the authenticated customer principal; client-supplied IDs do not grant cross-customer access.
 
 ### CRM campaigns and route planning
