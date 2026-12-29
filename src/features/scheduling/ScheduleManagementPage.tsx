@@ -8,8 +8,8 @@ import { api } from "../../lib/api";
 type Row=Record<string,unknown>;
 function listOf(data:unknown):Row[]{if(Array.isArray(data))return data as Row[];if(data&&typeof data==="object"){const v=data as {items?:unknown;data?:unknown};if(Array.isArray(v.items))return v.items as Row[];if(Array.isArray(v.data))return v.data as Row[];}return [];}
 function val(row:Row,...keys:string[]){for(const k of keys){if(row[k]!==undefined&&row[k]!==null)return String(row[k]);}return "—";}
-export default function ScheduleManagementPage(){
- const [tab,setTab]=useState<"schedules"|"workmode"|"exceptions">("schedules");
+export default function ScheduleManagementPage({initialTab="schedules"}:{initialTab?:"schedules"|"workmode"|"exceptions"}){
+ const [tab,setTab]=useState<"schedules"|"workmode"|"exceptions">(initialTab);
  const [createOpen,setCreateOpen]=useState(false);
  const [exceptionForm,setExceptionForm]=useState({branchId:"",employeeId:"",date:"",type:"DayOff",reason:"",startTime:"",endTime:""});
  const [form,setForm]=useState({branchId:"",employeeId:"",dayOfWeek:"1",timeZoneId:"Asia/Kolkata",startTime:"09:00",endTime:"18:00",crossesMidnight:false});
