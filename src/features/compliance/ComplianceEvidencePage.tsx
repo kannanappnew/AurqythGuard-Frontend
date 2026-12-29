@@ -54,7 +54,7 @@ export default function ComplianceEvidencePage() {
   });
   const branches = useQuery({
     queryKey: ["compliance-branches"],
-    queryFn: async () => rowsOf((await api.get("/branches")).data) as Branch[],
+    queryFn: async () => rowsOf((await api.get("/compliance/branches")).data) as Branch[],
     retry: false,
   });
   const evidence = useQuery({
