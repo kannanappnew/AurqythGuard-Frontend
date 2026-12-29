@@ -23,7 +23,7 @@ describe("platform compliance control catalogue inputs", () => {
     expect(validateComplianceControlDraft({ ...validControl, code: " " })).toContain("Code is required");
     expect(validateComplianceControlDraft({ ...validControl, framework: "x".repeat(81) })).toContain("80 characters");
     expect(validateComplianceControlDraft({ ...validControl, title: "x".repeat(201) })).toContain("200 characters");
-    expect(validateComplianceControlDraft({ ...validControl, description: "x".repeat(2001) })).toContain("2,000 characters");
+    expect(validateComplianceControlDraft({ ...validControl, description: "x".repeat(2001) })).toContain("2000 characters");
     expect(validateComplianceControlDraft({ ...validControl, owner: "x".repeat(81) })).toContain("80 characters");
   });
 });
