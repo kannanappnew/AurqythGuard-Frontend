@@ -124,7 +124,7 @@ export default function CustomerSupportPage() {
               <div className="schedule-list">
                 {messages.map((message, index) => <article className="schedule-row" key={String(message.id ?? index)}>
                   <div className="schedule-icon"><MessageSquare size={17}/></div>
-                  <div className="schedule-main"><strong>{String(message.isInternal ?? false) ? "Support team" : value(message, "authorUserId")}</strong><span>{value(message, "body")}</span><small>{value(message, "createdAt")}</small></div>
+                  <div className="schedule-main"><strong>{value(message, "authorUserId")}</strong><span>{value(message, "body")}</span><small>{value(message, "createdAt")}</small></div>
                 </article>)}
                 {messages.length === 0 && <p>No replies yet. Your service team will respond here.</p>}
               </div>
