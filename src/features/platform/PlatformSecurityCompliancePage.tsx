@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CheckCircle2, ClipboardCheck, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, ClipboardCheck, Plus, Power, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { platformApi } from "../../lib/platformApi";
+import {
+  isGuid,
+  validateComplianceControlDraft,
+  validateSecurityEventDateRange,
+  type ComplianceControlDraft,
+} from "./platformSecurityCompliancePolicy";
 
 type Row = Record<string, unknown>;
 type SecuritySummary = { total: number; denied: number; failures: number; critical: number; affectedTenants: number; byType: Array<{eventType:string;count:number}>; byOutcome: Array<{outcome:string;count:number}>; daily: Array<{date:string;count:number}> };
 type Evidence = { id:string; tenantId:string; tenantName:string; code:string; controlTitle:string; fileName:string; contentType:string; sizeBytes:number; sha256:string; description:string; status:string; reviewedAt?:string|null; reviewNote?:string|null; createdAt:string };
+type ComplianceControl = { id:string; code:string; framework:string; title:string; description:string; owner:string; isActive:boolean; createdAt:string };
 
 function rowsOf(value: unknown): Row[] {
   if (Array.isArray(value)) return value as Row[];
@@ -46,22 +53,42 @@ export default function PlatformSecurityCompliancePage() {
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [outcome, setOutcome] = useState("all");
   const [severity, setSeverity] = useState("all");
+  const [eventType, setEventType] = useState("");
+  const [source, setSource] = useState("");
+  const [tenantIdFilter, setTenantIdFilter] = useState("");
   const [activeTab, setActiveTab] = useState<"security"|"evidence">("security");
+  const [controlDraft, setControlDraft] = useState<ComplianceControlDraft>({
+    code: "", framework: "AurqythGuard Internal", title: "", description: "", owner: "Security",
+  });
   const [reviewNotes, setReviewNotes] = useState<Record<string,string>>({});
   const [notice, setNotice] = useState("");
 
-  const params = { from: new Date(from + "T00:00:00Z").toISOString(), to: new Date(to + "T23:59:59Z").toISOString() };
+  const dateRangeError = validateSecurityEventDateRange(from, to);
+  const tenantFilterError = tenantIdFilter.trim() && !isGuid(tenantIdFilter)
+    ? "Enter a complete tenant UUID or clear the tenant filter."
+    : null;
+  const params = dateRangeError ? null : {
+    from: new Date(from + "T00:00:00Z").toISOString(),
+    to: new Date(to + "T23:59:59Z").toISOString(),
+  };
   const summary = useQuery({
     queryKey: ["platform-security-summary", from, to],
     queryFn: async () => (await platformApi.get("/platform/security/summary", { params })).data as SecuritySummary,
-    enabled: activeTab === "security", retry: false,
+    enabled: activeTab === "security" && !dateRangeError, retry: false,
   });
   const events = useQuery({
-    queryKey: ["platform-security-events", from, to, outcome, severity],
+    queryKey: ["platform-security-events", from, to, outcome, severity, eventType, source, tenantIdFilter],
     queryFn: async () => rowsOf((await platformApi.get("/platform/security/events", {
-      params: { ...params, page: 1, pageSize: 100, ...(outcome === "all" ? {} : { outcome }), ...(severity === "all" ? {} : { severity }) },
+      params: {
+        ...(params ?? {}), page: 1, pageSize: 100,
+        ...(outcome === "all" ? {} : { outcome }),
+        ...(severity === "all" ? {} : { severity }),
+        ...(eventType.trim() ? { eventType: eventType.trim() } : {}),
+        ...(source.trim() ? { source: source.trim() } : {}),
+        ...(tenantIdFilter.trim() ? { tenantId: tenantIdFilter.trim() } : {}),
+      },
     })).data),
-    enabled: activeTab === "security", retry: false,
+    enabled: activeTab === "security" && !dateRangeError && !tenantFilterError, retry: false,
   });
   const evidence = useQuery({
     queryKey: ["platform-compliance-evidence"],
@@ -72,6 +99,32 @@ export default function PlatformSecurityCompliancePage() {
     queryKey: ["platform-compliance-controls"],
     queryFn: async () => rowsOf((await platformApi.get("/platform/compliance/controls")).data),
     enabled: activeTab === "evidence", retry: false,
+  });
+  const createControl = useMutation({
+    mutationFn: async () => {
+      const validation = validateComplianceControlDraft(controlDraft);
+      if (validation) throw new Error(validation);
+      return platformApi.post("/platform/compliance/controls", {
+        code: controlDraft.code.trim(),
+        framework: controlDraft.framework.trim(),
+        title: controlDraft.title.trim(),
+        description: controlDraft.description.trim(),
+        owner: controlDraft.owner.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setControlDraft({ code: "", framework: "AurqythGuard Internal", title: "", description: "", owner: "Security" });
+      setNotice("Internal control created and recorded in platform security telemetry.");
+      await client.invalidateQueries({ queryKey: ["platform-compliance-controls"] });
+    },
+  });
+  const deactivateControl = useMutation({
+    mutationFn: async (control: ComplianceControl) =>
+      platformApi.post(`/platform/compliance/controls/${encodeURIComponent(control.id)}/deactivate`),
+    onSuccess: async (_response, control) => {
+      setNotice(`Control ${control.code} deactivated. Existing evidence records remain preserved.`);
+      await client.invalidateQueries({ queryKey: ["platform-compliance-controls"] });
+    },
   });
   const refresh = async () => Promise.all([
     client.invalidateQueries({ queryKey: ["platform-security-summary"] }),
@@ -99,7 +152,8 @@ export default function PlatformSecurityCompliancePage() {
     onSuccess: ({ item, response }) => saveBlob(response.data, item.fileName || `compliance-evidence-${item.id}`),
   });
 
-  const errors = [summary.error, events.error, evidence.error, controls.error, review.error, download.error].filter(Boolean);
+  const errors = [summary.error, events.error, evidence.error, controls.error, review.error, download.error, createControl.error, deactivateControl.error].filter(Boolean);
+  const controlItems = (controls.data ?? []) as ComplianceControl[];
   const metric = summary.data;
   return <section className="module-workspace">
     <div className="module-heading">
@@ -119,8 +173,14 @@ export default function PlatformSecurityCompliancePage() {
         <label>From <input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)}/></label>
         <label>To <input type="date" value={to} min={from} max={new Date().toISOString().slice(0,10)} onChange={e => setTo(e.target.value)}/></label>
         <select value={outcome} onChange={e => setOutcome(e.target.value)}><option value="all">All outcomes</option><option>Success</option><option>Denied</option><option>Failure</option></select>
-        <select value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">All severity</option><option>Info</option><option>Warning</option><option>Critical</option></select>
+        <select aria-label="Outcome filter" value={outcome} onChange={e => setOutcome(e.target.value)}><option value="all">All outcomes</option><option>Success</option><option>Denied</option><option>Failure</option></select>
+        <select aria-label="Severity filter" value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">All severity</option><option>Info</option><option>Warning</option><option>Critical</option></select>
+        <label>Event type <input aria-label="Event type filter" value={eventType} onChange={e => setEventType(e.target.value)} placeholder="password_login_denied"/></label>
+        <label>Source <input aria-label="Source filter" value={source} onChange={e => setSource(e.target.value)} placeholder="password / mfa / entra"/></label>
+        <label>Tenant UUID <input aria-label="Tenant ID filter" value={tenantIdFilter} onChange={e => setTenantIdFilter(e.target.value)} placeholder="Optional tenant UUID"/></label>
       </div>
+      {dateRangeError && <p className="customer-action-error">{dateRangeError}</p>}
+      {!dateRangeError && tenantFilterError && <p className="customer-action-error">{tenantFilterError}</p>}
       {summary.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : summary.isError ? <div className="module-empty"><h2>Security summary unavailable</h2><p>Check platform-admin access and backend telemetry migration 040.</p></div> :
         <div className="platform-stats">
           {[
@@ -139,7 +199,35 @@ export default function PlatformSecurityCompliancePage() {
       }
       <p className="hr-policy-note">This feed covers the authentication/session events currently instrumented in the API. It is not a SIEM, does not yet provide real-time alert delivery, and intentionally excludes passwords, tokens, email addresses and raw IP addresses.</p>
     </> : <>
-      <div className="module-kicker">INTERNAL CONTROL REGISTER · {controls.data?.length ?? 0} CONTROLS</div>
+      <div className="module-kicker">INTERNAL CONTROL REGISTER · {controlItems.length} CONTROLS</div>
+      <section className="module-card">
+        <div className="module-card-heading">
+          <div><h2>Control catalogue</h2><p>Create internal controls and deactivate retired entries. Existing evidence remains linked to the original control.</p></div>
+          <ShieldCheck size={19}/>
+        </div>
+        <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); createControl.mutate(); }}>
+          <div className="module-toolbar">
+            <label>Control code<input required maxLength={64} value={controlDraft.code} onChange={event => setControlDraft(v => ({ ...v, code: event.target.value }))} placeholder="AG-SEC-042"/></label>
+            <label>Framework<input required maxLength={80} value={controlDraft.framework} onChange={event => setControlDraft(v => ({ ...v, framework: event.target.value }))}/></label>
+            <label>Control owner<input required maxLength={80} value={controlDraft.owner} onChange={event => setControlDraft(v => ({ ...v, owner: event.target.value }))}/></label>
+          </div>
+          <label>Control title<input required maxLength={200} value={controlDraft.title} onChange={event => setControlDraft(v => ({ ...v, title: event.target.value }))} placeholder="Review privileged access"/></label>
+          <label>Control description<textarea required maxLength={2000} value={controlDraft.description} onChange={event => setControlDraft(v => ({ ...v, description: event.target.value }))} placeholder="Describe the internal control objective and expected evidence."/></label>
+          <button className="module-create" type="submit" disabled={createControl.isPending}><Plus size={14}/> {createControl.isPending ? "Creating control…" : "Create control"}</button>
+        </form>
+        {controls.isLoading ? <div className="module-skeleton"><i/><i/></div> : controls.isError ? <p className="customer-action-error">The internal control catalogue could not be loaded.</p> :
+          <div className="module-table-wrap"><table className="module-table">
+            <thead><tr><th>Code / framework</th><th>Control</th><th>Owner</th><th>Status</th><th/></tr></thead>
+            <tbody>{controlItems.map(control => <tr key={control.id}>
+              <td><strong>{control.code}</strong><small>{control.framework}</small></td>
+              <td><strong>{control.title}</strong><small>{control.description}</small></td>
+              <td>{control.owner}</td>
+              <td><span className={`attendance-status ${control.isActive ? "approved" : "pending"}`}>{control.isActive ? "Active" : "Inactive"}</span></td>
+              <td>{control.isActive ? <button className="module-refresh" type="button" disabled={deactivateControl.isPending} onClick={() => deactivateControl.mutate(control)}><Power size={13}/> Deactivate</button> : <small>Retained for historical evidence</small>}</td>
+            </tr>)}</tbody>
+          </table></div>
+        }
+      </section>
       {evidence.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : evidence.isError ? <div className="module-empty"><h2>Compliance queue unavailable</h2><p>Check platform-admin role and migration 040.</p></div> :
         <div className="module-table-wrap"><table className="module-table"><thead><tr><th>Tenant</th><th>Control</th><th>Evidence file</th><th>Integrity</th><th>Status</th><th>Review</th></tr></thead>
           <tbody>{evidence.data?.map(item=><tr key={item.id}>
