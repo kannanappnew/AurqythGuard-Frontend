@@ -278,7 +278,7 @@ export default function InvestigationCentrePage({ canReviewDecisions = false, cu
                     </select>
                   </label>
                   <label>Recommendation
-                    <select value={decisionRecommendation} onChange={event => setDecisionRecommendation(event.target.value)}>
+                    <select data-testid="investigation-decision-recommendation" value={decisionRecommendation} onChange={event => setDecisionRecommendation(event.target.value)}>
                       <option value="NoAction">No action</option><option value="Coaching">Coaching</option><option value="WrittenWarning">Written warning</option><option value="FurtherReview">Further review</option>
                     </select>
                   </label>
