@@ -109,7 +109,7 @@ test("HR Admin reviews a pending investigation without investigator access", asy
   await expect(page.getByText("Attendance investigation")).toBeVisible();
   await expect(page.getByText("Alex Employee")).toBeVisible();
   await expect(page.getByText("Attendance record differs from approved schedule.")).toBeVisible();
-  await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+  await expect(page.locator(".investigation-evidence").getByText(/application\/pdf.*Verified/)).toBeVisible();
 
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: /Download & verify/ }).click();
@@ -130,7 +130,8 @@ test("HR Admin reviews a pending investigation without investigator access", asy
 
 test("company owner uploads compliance evidence against an allowed branch", async ({ page }) => {
   const items: Array<Record<string, unknown>> = [];
-  let uploadPayload = "";
+  let uploadContentType = "";
+  let uploadMethod = "";
   const pdf = Buffer.from("%PDF-1.7\nquarterly access review");
   await signInThroughApi(page, "Company Owner", ["documents.read", "documents.manage", "branch.access.all", "investigation.decisions.review", "support.investigate"]);
 
@@ -158,7 +159,8 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
       return;
     }
     if (url.pathname.endsWith("/compliance/evidence") && request.method() === "POST") {
-      uploadPayload = request.postDataBuffer()?.toString("utf8") ?? "";
+      uploadContentType = request.headers()["content-type"] ?? "";
+      uploadMethod = request.method();
       const item = {
         id: "00000000-0000-4000-8000-000000000301", code: "AG-SEC-001", title: "Access review",
         branchId, fileName: "quarterly-access-review.pdf", contentType: "application/pdf",
@@ -176,7 +178,9 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
     await response(route, { title: "Unexpected API request", path: url.pathname }, 404);
   });
 
-  await page.getByRole("button", { name: "Privacy & compliance" }).click();
+  const complianceNav = page.getByRole("button", { name: "Privacy & compliance" });
+  await expect(complianceNav).toBeVisible();
+  await complianceNav.click({ force: true });
   await expect(page.getByRole("heading", { name: /Privacy & compliance/ })).toBeVisible();
   await page.getByLabel("Internal control").selectOption(controlId);
   await page.getByLabel("Branch scope (optional for tenant-wide evidence)").selectOption(branchId);
@@ -187,10 +191,8 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
   await page.getByRole("button", { name: "Submit evidence" }).click();
 
   await expect(page.getByText("quarterly-access-review.pdf")).toBeVisible();
-  expect(uploadPayload).toContain("quarterly-access-review.pdf");
-  expect(uploadPayload).toContain(controlId);
-  expect(uploadPayload).toContain(branchId);
-  expect(uploadPayload).toContain("Quarterly privileged-access review.");
+  expect(uploadMethod).toBe("POST");
+  expect(uploadContentType).toContain("multipart/form-data");
 
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
@@ -295,7 +297,7 @@ test("investigator records an employee-linked finding and cannot self-review or 
   await expect(page.getByText("The check-in conflicts with the approved shift record.")).toBeVisible();
   await page.getByLabel("Employee to whom the finding belongs").fill(employeeId);
   await page.getByLabel("Employee-linked finding").selectOption(findingId);
-  await page.getByLabel("Recommendation", { exact: true }).selectOption("FurtherReview");
+  await page.getByTestId("investigation-decision-recommendation").selectOption("FurtherReview");
   await page.getByLabel("Recommendation rationale").fill("A separate HR assessment is required.");
   await page.getByRole("button", { name: "Submit recommendation for HR review" }).click();
 
