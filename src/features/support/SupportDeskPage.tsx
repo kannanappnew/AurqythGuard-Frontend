@@ -518,7 +518,7 @@ export default function SupportDeskPage() {
                 <strong>{value(item, "id")}</strong>
                 <span>{value(item, "subject")}</span>
                 <small>
-                  {value(item, "requesterUserId")} ·{" "}
+                  {value(item, "requesterName", "requesterUserId")} ·{" "}
                   {value(item, "updatedAt", "createdAt")}
                 </small>
               </div>
