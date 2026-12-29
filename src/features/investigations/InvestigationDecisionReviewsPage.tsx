@@ -111,7 +111,7 @@ export default function InvestigationDecisionReviewsPage() {
     {queue.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : queue.isError ? (
       <div className="module-empty">
         <h2>HR review queue unavailable</h2>
-        <p>Confirm that your account has hr.manage and an authorized branch scope.</p>
+        <p>Confirm that your account has investigation.decisions.review and an authorized branch scope.</p>
         <button className="module-refresh" type="button" onClick={() => { void queue.refetch(); }}>Retry</button>
       </div>
     ) : items.length === 0 ? (
