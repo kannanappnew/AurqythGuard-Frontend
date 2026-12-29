@@ -121,7 +121,7 @@ The public application flow does not create a tenant or local-password account. 
 - Ticket detail/messages, assignment and state changes are exposed under `/support/tickets/{ticketId}`.
 - Ticket-linked investigations: `POST /support/tickets/{ticketId}/investigations`, `GET /support/investigations`, investigation detail, entries and state changes.
 - Investigation governance includes human-reviewed risk signals and review actions, employee explanation requests and responses, customer confirmations and responses, employee appeals and appeal decisions.
-- These APIs do not produce automated fraud scores or disciplinary decisions. Immutable binary evidence upload, chain-of-custody controls and legally governed evidence retention remain separate acceptance gaps.
+- These APIs do not produce automated fraud scores or disciplinary decisions. Investigation evidence upload/download now uses private scanned storage, SHA-256 verification and append-only custody events. Pre-migration evidence is labelled `LegacyUnverified`; jurisdictional legal-hold policy and external forensic storage acceptance remain deployment/governance tasks.
 
 ### Notifications and platform administration
 - Notification inbox: `GET /notifications/inbox`, unread count, mark-read, acknowledgement, read-all and archive.
@@ -129,7 +129,7 @@ The public application flow does not create a tenant or local-password account. 
 - External FCM/APNs/email/SMS provider delivery still requires operator-configured provider credentials and a trusted delivery adapter.
 - Platform tenant catalogue, subscription plans, usage, onboarding review and platform billing invoice ledger have backend routes. Platform support is read-only.
 - Platform audit telemetry is available through `/platform/audit/events` and `/platform/audit/summary`; it covers platform-admin actions only and does not expose tenant-private audit details.
-- Authentication/security-event telemetry, announcements and compliance evidence management remain unavailable.
+- Platform authentication/session security-event telemetry is available through `GET /platform/security/events` and `GET /platform/security/summary` (platform-admin only). Tenant-targeted announcements are managed through `GET/POST /platform/announcements`, publish/archive actions, `GET /announcements` and per-user acknowledgement. Internal compliance evidence uses `/compliance/controls`, `/compliance/branches`, `/compliance/evidence` and download; platform review uses `/platform/compliance/controls` and `/platform/compliance/evidence` with one-time reasoned decisions. These are internal governance controls, not SIEM alerting or external certification.
 
 ### Geofence alert policy and review
 - `PATCH /branches/{branchId}/geofence/alert-policy` configures a branch geofence alert policy (`enabled`, `minimumOutsideMeters`, `cooldownMinutes`). Policies are disabled by default.
@@ -161,12 +161,17 @@ The public application flow does not create a tenant or local-password account. 
 
 The following capabilities still need backend implementation or configured-environment acceptance before the related UI can be considered fully operational:
 
-- Document signing, qualified electronic signatures, company letterhead generation and legally controlled signature evidence. Employee file upload/download, templates, assignments, acknowledgements and retention workflows are implemented; acknowledgement is not a qualified e-signature.
-- Advanced fraud-case adjudication: human-reviewed risk signals, employee explanation and customer-confirmation workflows, employee appeals and review decisions are implemented. The remaining gaps are immutable binary evidence upload/chain-of-custody management, independent findings and a governed disciplinary decision workflow. Risk signals are not automated fraud scores.
-- Authentication/security-event telemetry, announcements and compliance evidence management.
-- Additional advanced analytics beyond the implemented overview, attendance, CRM, visit, performance and territory reports.
-- External push/email/SMS provider delivery in a configured environment. Notification preferences, inbox acknowledgements and delivery suppression are implemented, but real provider credentials/adapters remain operator configuration and acceptance gates.
-- Real Microsoft Entra owner-verification and allowlisted platform-admin acceptance testing in the target environment. CI uses controlled test identity fixtures and does not prove production tenant configuration.
+- Qualified electronic signatures, certificate validation, legally governed signing and controlled company-letter issuance. Document acknowledgement is version-bound but is not a qualified electronic signature.
+- Automated fraud/risk scoring, fraud-rule administration and anti-collusion correlation. Current investigation signals are factual, manually recorded and human-reviewed; no automated finding or disciplinary decision is generated.
+- Full geospatial route optimization, route map-matching and automated territory assignment. Existing route/territory APIs persist and manage operational records.
+- Statutory/jurisdiction-complete payroll calculations and incentive/commission attribution. Salary structures, tax configuration, deterministic internal calculation snapshots and payslip publication are implemented but do not establish statutory compliance.
+- Full customer identity verification. Current customer challenge verifies email possession; it is not legal identity, liveness, SMS or WhatsApp verification.
+- Device attestation and server-verified employee PIN authentication. Local biometric unlock is OS-level convenience only.
+- SIEM export, anomaly detection, real-time alerting and automated incident response. The platform security feed is a queryable event ledger.
+- External FCM/APNs/email/SMS delivery acceptance, Razorpay Test Mode transactions/webhook acceptance, Entra target-tenant verification, Azure managed-identity and malware-scanner acceptance.
+- Full paired authenticated React/backend and Flutter/backend E2E against a migrated isolated staging environment, plus iOS simulator and physical-device acceptance.
+
+The platform compliance evidence workflow is an internal register, not an ISO/SOC or other certification. PostgreSQL RLS/least-privilege and disposable-CI migration validation do not migrate or attest an operator-managed production database.
 
 The UI must not issue requests to absent endpoints or present local/demo values as production data. A feature is considered integrated only when its frontend contract, backend route, authorization, persistence, migration, tests and error handling are all verified.
 
