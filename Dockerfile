@@ -17,9 +17,9 @@ ENV VITE_ENTRA_TENANT_ID=$VITE_ENTRA_TENANT_ID
 ENV VITE_ENTRA_CLIENT_ID=$VITE_ENTRA_CLIENT_ID
 RUN npm run build
 
-FROM nginx:stable-alpine AS runtime
+# Unprivileged Nginx owns the writable runtime paths and listens on port 8080.
+FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
-USER nginx
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
