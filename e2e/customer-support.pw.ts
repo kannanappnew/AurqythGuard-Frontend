@@ -73,7 +73,7 @@ test("customer can submit and reply to only their own support request", async ({
     if (path === `/support/tickets/${ticketId}/messages` && request.method() === "POST") {
       messages = [{
         id: "00000000-0000-4000-8000-000000000303",
-        authorUserId: customerId,
+        authorCustomerId: customerId,
         body: (body as Record<string, unknown>).body,
         isInternal: false,
         createdAt: "2026-12-30T08:00:00Z",
