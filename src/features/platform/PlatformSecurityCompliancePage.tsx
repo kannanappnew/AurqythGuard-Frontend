@@ -94,7 +94,7 @@ export default function PlatformSecurityCompliancePage() {
   const download = useMutation({
     mutationFn: async (item: Evidence) => ({
       item,
-      response: await platformApi.get(`/platform/compliance/evidence/${encodeURIComponent(item.id)}/download`, { responseType: "blob" }),
+      response: await platformApi.get<Blob>(`/platform/compliance/evidence/${encodeURIComponent(item.id)}/download`, { responseType: "blob" }),
     }),
     onSuccess: ({ item, response }) => saveBlob(response.data, item.fileName || `compliance-evidence-${item.id}`),
   });
@@ -123,7 +123,13 @@ export default function PlatformSecurityCompliancePage() {
       </div>
       {summary.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : summary.isError ? <div className="module-empty"><h2>Security summary unavailable</h2><p>Check platform-admin access and backend telemetry migration 040.</p></div> :
         <div className="platform-stats">
-          {[["total","Recorded events"],["denied","Denied attempts"],["failures","Failures"],["critical","Critical events"],["affectedTenants","Affected tenants"]].map(([key,label])=><div className="platform-stat" key={key}><div><ShieldAlert size={17}/></div><strong>{metric?.[key as keyof SecuritySummary] ?? 0}</strong><span>{label}</span></div>)}
+          {[
+            { label: "Recorded events", value: metric?.total ?? 0 },
+            { label: "Denied attempts", value: metric?.denied ?? 0 },
+            { label: "Failures", value: metric?.failures ?? 0 },
+            { label: "Critical events", value: metric?.critical ?? 0 },
+            { label: "Affected tenants", value: metric?.affectedTenants ?? 0 },
+          ].map(card => <div className="platform-stat" key={card.label}><div><ShieldAlert size={17}/></div><strong>{card.value}</strong><span>{card.label}</span></div>)}
         </div>
       }
       {events.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : events.isError ? <div className="module-empty"><h2>Security events unavailable</h2><p>Check platform access and the security event feed.</p></div> :
