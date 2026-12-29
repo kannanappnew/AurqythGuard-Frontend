@@ -82,7 +82,7 @@ test("company navigation opens the connected investigation, policy and support w
   await expect.poll(() => calls.has("GET /support/investigations")).toBe(true);
 
   await page.getByRole("button", { name: "Company policies" }).click();
-  await expect(page.getByRole("heading", { name: "Work-mode policies" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work-mode policies", exact: true })).toBeVisible();
   await expect.poll(() => calls.has("GET /work-mode-policies")).toBe(true);
 
   await page.getByRole("button", { name: "Help & support" }).click();
