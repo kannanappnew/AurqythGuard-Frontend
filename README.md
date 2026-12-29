@@ -65,7 +65,7 @@ npm run test
 npm run build
 ```
 
-CI also builds and smoke-tests the production container and runs the company-onboarding browser E2E tests. A green frontend build does not prove external providers, a deployed API or target-environment configuration are operational.
+CI also builds and smoke-tests the production container and runs Playwright browser acceptance for company onboarding, independent HR decision review, compliance evidence submission/download and employee-linked investigation workflows. A green frontend build does not prove external providers, a deployed API or target-environment configuration are operational.
 
 ## Container deployment
 
