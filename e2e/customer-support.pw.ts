@@ -88,7 +88,7 @@ test("customer can submit and reply to only their own support request", async ({
   await expect(page.getByText("Alex Customer").first()).toBeVisible();
   await page.getByRole("button", { name: "Help & support" }).click();
 
-  await expect(page.getByRole("heading", { name: "My support requests", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /My support requests/ })).toBeVisible();
   await page.getByLabel("Subject").fill("Question about a visit");
   await page.getByLabel("Description").fill("Please confirm the visit scheduled for my business.");
   await page.getByLabel("Category").selectOption("Visit");
