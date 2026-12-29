@@ -54,3 +54,11 @@ List endpoints should return `{ items: [], page, pageSize, total }` (the fronten
 Every write must be audited with actor, action, target, timestamp, outcome and correlation ID. Enforce optimistic concurrency for mutable tenant, plan and subscription records. Never trust tenant IDs, plan prices, entitlement values, invoice totals, roles or status transitions supplied by the browser. Billing amounts and invoice states must be calculated/owned by the billing service; this frontend does not initiate payments or generate statutory invoices.
 
 The frontend intentionally displays an unavailable/error state when an endpoint is absent or unreachable. No sample tenant, subscription, usage, invoice or security data is fabricated.
+
+
+## Security and compliance administration
+
+- Platform security event filters support `eventType`, `outcome`, `severity`, `source`, `tenantId`, `entraObjectId` and a bounded date range of at most 90 days. Event details intentionally exclude credentials, raw tokens, user email and raw IP address.
+- Platform administrators can list, create and deactivate internal compliance controls through `/platform/compliance/controls` and `/platform/compliance/controls/{controlId}/deactivate`.
+- Platform administrators can review tenant-submitted control evidence once, with a mandatory rationale, and download the evidence only after the backend verifies its SHA-256 digest.
+- The compliance catalogue remains an internal control/evidence register; it does not issue a legal or industry certification.

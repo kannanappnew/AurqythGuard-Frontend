@@ -35,7 +35,7 @@ See the `contracts/` directory for frontend/backend route contracts and workflow
 
 ## Authentication providers
 
-- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_CLIENT_ID` and the public API scope.
+- Company Owner, Company Admin, HR Admin and FieldGuard Super Admin sign in through Microsoft Entra ID (MSAL). Configure `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_CLIENT_ID` and `VITE_ENTRA_API_SCOPE` (for example `api://<api-application-id>/access_as_user`). The SPA scope must be exposed by the backend API app registration.
 - Other supported workforce and customer roles use tenant-code/email/password authentication where enabled by the backend.
 - Never treat client navigation as an authorization boundary; the backend verifies the token and permission on every protected request.
 
@@ -65,7 +65,7 @@ npm run test
 npm run build
 ```
 
-CI also builds and smoke-tests the production container and runs the company-onboarding browser E2E tests. A green frontend build does not prove external providers, a deployed API or target-environment configuration are operational.
+CI also builds and smoke-tests the production container and runs Playwright browser acceptance for company onboarding, independent HR decision review, compliance evidence submission/download and employee-linked investigation workflows. A green frontend build does not prove external providers, a deployed API or target-environment configuration are operational.
 
 ## Container deployment
 
