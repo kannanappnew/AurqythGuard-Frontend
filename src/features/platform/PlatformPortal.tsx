@@ -62,6 +62,6 @@ export default function PlatformPortal({ onNavigate }: { onNavigate: (page: stri
         <div className="platform-control"><ShieldCheck size={17}/><div><strong>Platform audit API</strong><span>Available to authorized platform administrators.</span></div><i className="control-ok"/></div>
       </section>
     </div>
-    <div className="platform-notice"><ShieldAlert size={17}/><div><strong>Security and audit review</strong><span>Review the platform audit log for recorded administrative actions. Security-event telemetry remains a separate integration.</span></div><button onClick={() => onNavigate("Global audit log")}>Open audit log <ArrowUpRight size={13}/></button></div>
+    <div className="platform-notice"><ShieldAlert size={17}/><div><strong>Security and compliance review</strong><span>Authentication and session security events are now recorded separately from administrative audit actions. Review security events and tenant compliance evidence.</span></div><button onClick={() => onNavigate("Security centre")}>Open security centre <ArrowUpRight size={13}/></button></div>
   </div>;
 }
