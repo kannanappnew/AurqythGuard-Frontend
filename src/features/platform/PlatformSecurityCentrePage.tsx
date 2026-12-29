@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, CheckCircle2, Filter, RefreshCw, Shield, ShieldAlert } from "lucide-react";
 import { platformApi } from "../../lib/platformApi";
+import { createSecurityDateParams, isValidSecurityDateRange } from "./platformSecurityPolicy";
 
 type SecurityEvent = {
   id: string;
@@ -47,10 +48,7 @@ function initialFilters(): SecurityFilters {
   return { from: dateValue(start), to: dateValue(now), eventType: "", outcome: "", clientType: "", tenantId: "" };
 }
 function queryDates(filters: SecurityFilters) {
-  return {
-    from: new Date(`${filters.from}T00:00:00.000Z`).toISOString(),
-    to: new Date(`${filters.to}T23:59:59.999Z`).toISOString(),
-  };
+  return createSecurityDateParams(filters.from, filters.to);
 }
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -89,11 +87,7 @@ export default function PlatformSecurityCentrePage() {
   });
 
   const applyFilters = () => {
-    const from = new Date(`${draft.from}T00:00:00.000Z`);
-    const to = new Date(`${draft.to}T23:59:59.999Z`);
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to ||
-        to.getTime() - from.getTime() > 90 * 24 * 60 * 60 * 1000 ||
-        new Date(draft.to) > new Date(Date.now() + 5 * 60 * 1000)) {
+    if (!isValidSecurityDateRange(draft.from, draft.to)) {
       setFilterError("Choose a valid date range of no more than 90 days ending today or earlier.");
       return;
     }
