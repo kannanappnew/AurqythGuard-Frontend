@@ -67,7 +67,7 @@ test("HR Admin reviews a pending investigation without investigator access", asy
     if (url.pathname.endsWith("/identity/me")) {
       await response(route, {
         id: userId, displayName: "Taylor Morgan", email: "taylor@example.test",
-        role: "HR Admin", tenantId, branchName: "North", permissions: ["hr.manage"],
+        role: "HR Admin", tenantId, branchName: "North", permissions: ["investigation.decisions.review"],
       });
       return;
     }
@@ -132,7 +132,7 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
   const items: Array<Record<string, unknown>> = [];
   let uploadPayload = "";
   const pdf = Buffer.from("%PDF-1.7\nquarterly access review");
-  await signInThroughApi(page, "Company Owner", ["documents.read", "documents.manage", "branch.access.all", "hr.manage", "support.investigate"]);
+  await signInThroughApi(page, "Company Owner", ["documents.read", "documents.manage", "branch.access.all", "investigation.decisions.review", "support.investigate"]);
 
   await page.route("**/api/v1/**", async route => {
     const request = route.request();
@@ -141,7 +141,7 @@ test("company owner uploads compliance evidence against an allowed branch", asyn
       await response(route, {
         id: userId, displayName: "Taylor Morgan", email: "taylor@example.test",
         role: "Company Owner", tenantId, branchName: "North",
-        permissions: ["documents.read", "documents.manage", "branch.access.all", "hr.manage", "support.investigate"],
+        permissions: ["documents.read", "documents.manage", "branch.access.all", "investigation.decisions.review", "support.investigate"],
       });
       return;
     }
@@ -213,7 +213,7 @@ test("investigator records an employee-linked finding and cannot self-review or 
       await response(route, {
         id: userId, displayName: "Taylor Morgan", email: "taylor@example.test",
         role: "Company Owner", tenantId, branchName: "North",
-        permissions: ["support.investigate", "hr.manage", "branch.access.all"],
+        permissions: ["support.investigate", "investigation.decisions.review", "branch.access.all"],
       });
       return;
     }
