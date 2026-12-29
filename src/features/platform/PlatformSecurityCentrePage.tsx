@@ -65,6 +65,7 @@ function shortId(value?: string | null): string {
 export default function PlatformSecurityCentrePage() {
   const [draft, setDraft] = useState<SecurityFilters>(initialFilters);
   const [filters, setFilters] = useState<SecurityFilters>(initialFilters);
+  const [filterError, setFilterError] = useState("");
   const dateParams = useMemo(() => queryDates(filters), [filters.from, filters.to]);
   const baseParams = useMemo(() => ({
     ...dateParams,
@@ -93,14 +94,17 @@ export default function PlatformSecurityCentrePage() {
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to ||
         to.getTime() - from.getTime() > 90 * 24 * 60 * 60 * 1000 ||
         new Date(draft.to) > new Date(Date.now() + 5 * 60 * 1000)) {
+      setFilterError("Choose a valid date range of no more than 90 days ending today or earlier.");
       return;
     }
+    setFilterError("");
     setFilters({ ...draft, tenantId: draft.tenantId.trim() });
   };
   const clearFilters = () => {
     const empty = initialFilters();
     setDraft(empty);
     setFilters(empty);
+    setFilterError("");
   };
   const refresh = () => {
     void summaryQuery.refetch();
@@ -130,6 +134,7 @@ export default function PlatformSecurityCentrePage() {
 
     <section className="platform-admin-panel">
       <div className="platform-admin-panel-heading"><div><h2><Filter size={16}/> Event filters</h2><p>Up to 90 days of retained platform security telemetry.</p></div></div>
+      {filterError && <div className="platform-admin-error" role="alert"><AlertTriangle size={14}/>{filterError}</div>}
       <div className="platform-admin-filter-grid">
         <label>From<input type="date" value={draft.from} onChange={(event) => setDraft((value) => ({ ...value, from: event.target.value }))}/></label>
         <label>To<input type="date" value={draft.to} onChange={(event) => setDraft((value) => ({ ...value, to: event.target.value }))}/></label>
