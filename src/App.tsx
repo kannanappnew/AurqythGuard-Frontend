@@ -339,6 +339,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <AttendanceManagementPage />
           ) : portal === "company" && active === "Schedules & shifts" ? (
             <ScheduleManagementPage />
+          ) : portal === "company" && active === "Company policies" ? (
+            <ScheduleManagementPage initialTab="workmode" />
           ) : portal === "company" && active === "Routes & territories" ? (
             <RouteTerritoryManagementPage initialTab="routes" />
           ) : portal === "company" && active === "Territories" ? (
@@ -355,9 +357,11 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <ComplianceEvidencePage />
           ) : portal === "company" && active === "Investigation decision reviews" && session.permissions.includes("investigation.decisions.review") ? (
             <InvestigationDecisionReviewsPage />
-          ) : portal === "company" && active === "Investigation centre" ? (
+          ) : portal === "company" && (active === "Investigation centre" || active === "Risk & investigations") ? (
             <InvestigationCentrePage canReviewDecisions={session.permissions.includes("investigation.decisions.review")} currentUserId={session.id} />
-          ) : portal === "company" && active === "Tickets" && role !== "Field Employee" ? (
+          ) : portal === "company" && role === "Field Employee" && (active === "Tickets" || active === "Help & support") ? (
+            <EmployeeSelfServicePage initialTab="tickets" />
+          ) : portal === "company" && (active === "Tickets" || active === "Help & support") ? (
             <SupportDeskPage />
           ) : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? (
             <EmployeeSelfServicePage initialTab="requests" />
