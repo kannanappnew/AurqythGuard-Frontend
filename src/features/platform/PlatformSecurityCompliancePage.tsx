@@ -180,7 +180,7 @@ export default function PlatformSecurityCompliancePage() {
       </div>
       {dateRangeError && <p className="customer-action-error">{dateRangeError}</p>}
       {!dateRangeError && tenantFilterError && <p className="customer-action-error">{tenantFilterError}</p>}
-      {summary.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : summary.isError ? <div className="module-empty"><h2>Security summary unavailable</h2><p>Check platform-admin access and backend telemetry migration 040.</p></div> :
+      {dateRangeError ? <div className="module-empty"><h2>Security summary paused</h2><p>Choose a valid date range of 90 days or less to query the security ledger.</p></div> : summary.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : summary.isError ? <div className="module-empty"><h2>Security summary unavailable</h2><p>Check platform-admin access and backend telemetry migration 040.</p></div> :
         <div className="platform-stats">
           {[
             { label: "Recorded events", value: metric?.total ?? 0 },
