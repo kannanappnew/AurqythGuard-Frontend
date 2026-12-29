@@ -34,6 +34,7 @@ const PlatformPortal = lazy(() => import("./features/platform/PlatformPortal"));
 const PlatformAdministrationPage = lazy(() => import("./features/platform/PlatformAdministrationPage"));
 const PlatformSupportDeskPage = lazy(() => import("./features/platform/PlatformSupportDeskPage"));
 const PlatformAnnouncementsPage = lazy(() => import("./features/platform/PlatformAnnouncementsPage"));
+const PlatformSecurityCentrePage = lazy(() => import("./features/platform/PlatformSecurityCentrePage"));
 const PlatformBillingInvoicesPage = lazy(() => import("./features/platform/PlatformBillingInvoicesPage"));
 const PlatformSubscriptionsPage = lazy(() => import("./features/platform/PlatformSubscriptionsPage"));
 const TenantBillingInvoicesPage = lazy(() => import("./features/billing/TenantBillingInvoicesPage"));
@@ -304,6 +305,8 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <PlatformBillingInvoicesPage />
           ) : portal === "platform" && active === "Platform announcements" ? (
             <PlatformAnnouncementsPage />
+          ) : portal === "platform" && active === "Security centre" ? (
+            <PlatformSecurityCentrePage />
           ) : portal === "platform" ? (
             <PlatformAdministrationPage activeSection={active} />
           ) : portal === "company" && active === "Customer QR codes" ? (
