@@ -165,7 +165,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
     ...group,
-    items: group.items.filter(item => item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")),
+    items: group.items.filter(item =>
+      (item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")) &&
+      (item.label !== "Investigation decision reviews" || session.permissions.includes("hr.manage"))
+    ),
   })).filter(group => group.items.length > 0);
   const navIconMap: Record<string, typeof Users> = {
     dashboard: LayoutDashboard, map: MapPinned, employees: Users, attendance: Clock3,
@@ -340,10 +343,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <ReportsAnalyticsPage reportKind={active === "Performance analytics" ? "performance" : active === "Daily reports" ? "daily" : active === "Advanced analytics" ? "advanced" : active === "Territory analytics" ? "territory" : "overview"} />
           ) : portal === "company" && active === "Privacy & compliance" && ["Company Owner", "Company Admin", "HR Admin"].includes(role) ? (
             <ComplianceEvidencePage />
-          ) : portal === "company" && active === "Investigation decision reviews" && ["Company Owner", "Company Admin", "HR Admin"].includes(role) ? (
+          ) : portal === "company" && active === "Investigation decision reviews" && session.permissions.includes("hr.manage") ? (
             <InvestigationDecisionReviewsPage />
           ) : portal === "company" && active === "Investigation centre" ? (
-            <InvestigationCentrePage canReviewDecisions={["Company Owner", "Company Admin", "HR Admin"].includes(role)} currentUserId={session.id} />
+            <InvestigationCentrePage canReviewDecisions={session.permissions.includes("hr.manage")} currentUserId={session.id} />
           ) : portal === "company" && active === "Tickets" && role !== "Field Employee" ? (
             <SupportDeskPage />
           ) : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? (
