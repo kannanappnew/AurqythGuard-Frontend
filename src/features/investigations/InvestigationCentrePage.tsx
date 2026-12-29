@@ -8,7 +8,10 @@ type Row = Record<string, unknown>;
 type InvestigationDetail = {
   investigation?: Row;
   entries?: Row[];
-  outstandingWork?: { employeeExplanations: number; customerConfirmations: number; appeals: number; total: number };
+  evidenceRecords?: Row[];
+  evidenceCustody?: Row[];
+  decisions?: Row[];
+  outstandingWork?: { employeeExplanations: number; customerConfirmations: number; appeals: number; decisionReviews?: number; total: number };
 };
 
 function rowsOf(data: unknown): Row[] {
@@ -42,6 +45,12 @@ export default function InvestigationCentrePage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [entryType, setEntryType] = useState<"Note" | "Finding">("Note");
   const [entryBody, setEntryBody] = useState("");
+  const [findingEmployeeId, setFindingEmployeeId] = useState("");
+  const [decisionEmployeeId, setDecisionEmployeeId] = useState("");
+  const [decisionFindingId, setDecisionFindingId] = useState("");
+  const [decisionRecommendation, setDecisionRecommendation] = useState("FurtherReview");
+  const [decisionRationale, setDecisionRationale] = useState("");
+  const [decisionReviewNotes, setDecisionReviewNotes] = useState<Record<string, string>>({});
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceDescription, setEvidenceDescription] = useState("");
   const [notice, setNotice] = useState("");
@@ -69,12 +78,16 @@ export default function InvestigationCentrePage() {
   const addEntry = useMutation({
     mutationFn: async () => {
       if (!selected || !entryBody.trim()) throw new Error("Enter an investigation entry.");
+      if (entryType === "Finding" && !findingEmployeeId.trim())
+        throw new Error("A finding must identify the employee it concerns.");
       return api.post(`/support/investigations/${encodeURIComponent(selected)}/entries`, {
         entryType, body: entryBody.trim(),
+        ...(entryType === "Finding" ? { subjectEmployeeId: findingEmployeeId.trim() } : {}),
       });
     },
     onSuccess: async () => {
       setEntryBody("");
+      if (entryType === "Finding") setFindingEmployeeId("");
       setNotice(`${entryType} saved to the investigation record.`);
       await refresh();
     },
@@ -113,6 +126,37 @@ export default function InvestigationCentrePage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
   });
+  const createDecision = useMutation({
+    mutationFn: async () => {
+      if (!selected || !decisionEmployeeId || !decisionFindingId || !decisionRationale.trim())
+        throw new Error("Choose the employee-linked finding, recommendation and rationale.");
+      return api.post(`/support/investigations/${encodeURIComponent(selected)}/decisions`, {
+        employeeId: decisionEmployeeId,
+        findingEntryId: decisionFindingId,
+        recommendation: decisionRecommendation,
+        rationale: decisionRationale.trim(),
+      });
+    },
+    onSuccess: async () => {
+      setDecisionRationale("");
+      setDecisionFindingId("");
+      setNotice("Decision recommendation recorded and sent for independent HR review.");
+      await refresh();
+    },
+  });
+  const reviewDecision = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: "Accepted" | "Rejected" }) => {
+      const note = (decisionReviewNotes[id] ?? "").trim();
+      if (!note) throw new Error("An independent HR review rationale is required.");
+      return api.post(`/support/investigation-decisions/${encodeURIComponent(id)}/review`, { decision, note });
+    },
+    onSuccess: async (_response, variables) => {
+      setDecisionReviewNotes(v => ({ ...v, [variables.id]: "" }));
+      setNotice("Independent HR review recorded.");
+      await refresh();
+    },
+  });
+
   const transition = useMutation({
     mutationFn: async (action: string) => {
       if (!selected || action !== "start") throw new Error("Only the start action is available through this transition.");
@@ -199,6 +243,50 @@ export default function InvestigationCentrePage() {
                     {value(entry, "entryType").toLowerCase() === "evidence" && entry.evidenceReference ? <button type="button" className="module-refresh" disabled={downloadEvidence.isPending} onClick={() => downloadEvidence.mutate(String(entry.id))}><Download size={13} /> Download evidence file</button> : null}
                   </article>
                 ))}
+                <h2><ShieldCheck size={15} /> Evidence integrity & custody</h2>
+                {(detail.data?.evidenceRecords ?? []).length === 0 ? <p className="platform-loading">No evidence integrity metadata is available.</p> :
+                  (detail.data?.evidenceRecords ?? []).map(record => {
+                    const recordCustody = (detail.data?.evidenceCustody ?? []).filter(item => value(item, "entryId") === value(record, "entryId"));
+                    return <article className="investigation-evidence" key={value(record, "entryId")}>
+                      <strong>{value(record, "fileName")} · {value(record, "integrityStatus")}</strong>
+                      <span>SHA-256: <code>{value(record, "sha256")}</code></span>
+                      <small>{value(record, "sizeBytes")} bytes · Uploaded {dateLabel(value(record, "createdAt"))}</small>
+                      {recordCustody.map((event, index) => <small key={String(event.id ?? index)}>{value(event, "eventType")} · {value(event, "actorUserId")} · {dateLabel(value(event, "occurredAt"))}</small>)}
+                    </article>;
+                  })}
+                <h2><ClipboardList size={15} /> Findings and HR decisions</h2>
+                {(detail.data?.decisions ?? []).length === 0 ? <p className="platform-loading">No decision recommendations recorded.</p> :
+                  (detail.data?.decisions ?? []).map(decision => {
+                    const review = decision.review as Row | null | undefined;
+                    return <article className="investigation-evidence" key={value(decision, "id")}>
+                      <strong>{value(decision, "recommendation")} · Employee {value(decision, "employeeId")}</strong>
+                      <span>{value(decision, "rationale")}</span>
+                      <small>Finding {value(decision, "findingEntryId")} · Recommended by {value(decision, "recommendedByUserId")}</small>
+                      {review ? <><span>HR outcome: {value(review, "decision")}</span><small>{value(review, "note")} · {dateLabel(value(review, "reviewedAt"))}</small></> :
+                        <><span>Awaiting independent HR review</span><label>Mandatory HR review rationale<textarea maxLength={2000} value={decisionReviewNotes[value(decision, "id")] ?? ""} onChange={event => setDecisionReviewNotes(v => ({ ...v, [value(decision, "id")]: event.target.value }))}/></label><div className="module-toolbar"><button type="button" className="module-create" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Accepted" })}>Accept</button><button type="button" className="module-refresh" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Rejected" })}>Reject</button></div></>}
+                    </article>;
+                  })}
+                <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); createDecision.mutate(); }}>
+                  <label>Employee to whom the finding belongs
+                    <input required value={decisionEmployeeId} onChange={event => setDecisionEmployeeId(event.target.value)} placeholder="Employee UUID" />
+                  </label>
+                  <label>Employee-linked finding
+                    <select required value={decisionFindingId} onChange={event => setDecisionFindingId(event.target.value)}>
+                      <option value="">Select finding</option>
+                      {entries.filter(entry => value(entry, "entryType") === "Finding" && value(entry, "subjectEmployeeId") === decisionEmployeeId.trim()).map(entry => <option key={value(entry, "id")} value={value(entry, "id")}>{value(entry, "body").slice(0, 120)}</option>)}
+                    </select>
+                  </label>
+                  <label>Recommendation
+                    <select value={decisionRecommendation} onChange={event => setDecisionRecommendation(event.target.value)}>
+                      <option value="NoAction">No action</option><option value="Coaching">Coaching</option><option value="WrittenWarning">Written warning</option><option value="FurtherReview">Further review</option>
+                    </select>
+                  </label>
+                  <label>Recommendation rationale
+                    <textarea required maxLength={3000} value={decisionRationale} onChange={event => setDecisionRationale(event.target.value)} placeholder="Explain the proposed proportionate next step and its basis."/>
+                  </label>
+                  <button className="module-create" disabled={createDecision.isPending || !decisionEmployeeId.trim() || !decisionFindingId || !decisionRationale.trim()}>Submit recommendation for HR review</button>
+                </form>
+                <p className="hr-policy-note">Recommendations do not automatically impose discipline. The backend requires a separate HR reviewer and blocks case closure until each recommendation has an outcome.</p>
               </div>
               <aside className="investigation-panel">
                 <h2>Investigation actions</h2>
@@ -212,7 +300,7 @@ export default function InvestigationCentrePage() {
                   <label>Mandatory closure rationale
                     <textarea required maxLength={2000} value={closureRationale} onChange={event => setClosureRationale(event.target.value)} placeholder="Explain the evidence reviewed and why this disposition is appropriate…" />
                   </label>
-                  <p className="hr-policy-note">Closure is blocked until pending employee explanations, customer confirmations and appeals are resolved or cancelled.</p>
+                  <p className="hr-policy-note">Closure is blocked until employee explanations, customer confirmations, appeals and every recommended decision have an outcome from an independent HR reviewer.</p>
                   <button className="module-create" disabled={closeCase.isPending || !closureRationale.trim() || (detail.data?.outstandingWork?.total ?? 0) > 0}>Close investigation</button>
                 </form>}
                 {status.toLowerCase() === "closed" && <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); reopenCase.mutate(); }}>
@@ -226,6 +314,7 @@ export default function InvestigationCentrePage() {
                   <span>Employee explanations: {detail.data?.outstandingWork?.employeeExplanations ?? 0}</span>
                   <span>Customer confirmations: {detail.data?.outstandingWork?.customerConfirmations ?? 0}</span>
                   <span>Submitted appeals: {detail.data?.outstandingWork?.appeals ?? 0}</span>
+                  <span>Pending HR decision reviews: {detail.data?.outstandingWork?.decisionReviews ?? 0}</span>
                   <span>Disposition: {value(investigation, "closureDisposition")}</span>
                   <span>Closure rationale: {value(investigation, "closureRationale")}</span>
                   <span>Reopening rationale: {value(investigation, "reopenRationale")}</span>
@@ -237,8 +326,11 @@ export default function InvestigationCentrePage() {
                       <option value="Finding">Finding</option>
                     </select>
                   </label>
+                  {entryType === "Finding" && <label>Subject employee ID
+                    <input required value={findingEmployeeId} onChange={event => setFindingEmployeeId(event.target.value)} placeholder="Employee UUID" />
+                  </label>}
                   <label>Record details
-                    <textarea required maxLength={5000} value={entryBody} onChange={event => setEntryBody(event.target.value)} placeholder="Record factual observations and supporting rationale…" />
+                    <textarea required maxLength={5000} value={entryBody} onChange={event => setEntryBody(event.target.value)} placeholder={entryType === "Finding" ? "Record a factual finding and its supporting basis…" : "Record factual observations and supporting rationale…"} />
                   </label>
                   <button className="module-create" disabled={addEntry.isPending || !entryBody.trim()}>Save entry</button>
                 </form>
@@ -251,7 +343,7 @@ export default function InvestigationCentrePage() {
                   </label>
                   <button className="module-create" disabled={uploadEvidence.isPending || !evidenceFile}><Upload size={14} /> {uploadEvidence.isPending ? "Uploading…" : "Upload evidence"}</button>
                 </form>
-                <p className="hr-policy-note">Evidence files are limited to PDF, PNG and JPEG, validated by file signature, limited to 25 MB and accessible only to authorized investigation users in the same tenant and branch.</p>
+                <p className="hr-policy-note">Evidence files are limited to PDF, PNG and JPEG, validated by file signature, limited to 25 MB and malware-scanned before storage. New files are SHA-256 verified on download. Legacy uploads remain marked unverified until re-uploaded.</p>
                 {uploadEvidence.isError && <div className="customer-action-error">Evidence upload failed. Check file type, size and investigation access.</div>}
                 {downloadEvidence.isError && <div className="customer-action-error">Evidence download failed. Check investigation access and file availability.</div>}
                 {notice && <div className="customer-action-success">{notice}</div>}
