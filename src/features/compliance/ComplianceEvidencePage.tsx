@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck2, FileUp, RefreshCw, ShieldCheck } from "lucide-react";
 import { api } from "../../lib/api";
+import { validateComplianceEvidenceFile, validateComplianceReviewRationale } from "./compliancePolicy";
 
 type Row = Record<string, unknown>;
 type Control = { id: string; code: string; framework: string; title: string; description: string; owner: string };
+type Branch = { id: string; name: string; code?: string };
 type Evidence = { id: string; controlId: string; code: string; title: string; branchId: string | null; fileName: string; contentType: string; sizeBytes: number; sha256: string; description: string; status: string; reviewedAt?: string | null; reviewNote?: string | null; createdAt: string };
 
 function rowsOf(value: unknown): Row[] {
@@ -12,10 +14,6 @@ function rowsOf(value: unknown): Row[] {
   if (value && typeof value === "object" && Array.isArray((value as { items?: unknown }).items))
     return (value as { items: Row[] }).items;
   return [];
-}
-function text(row: Row, key: string): string {
-  const value = row[key];
-  return value === null || value === undefined || value === "" ? "—" : String(value);
 }
 function date(value?: string | null): string {
   if (!value) return "—";
@@ -54,6 +52,11 @@ export default function ComplianceEvidencePage() {
     queryFn: async () => rowsOf((await api.get("/compliance/controls")).data) as Control[],
     retry: false,
   });
+  const branches = useQuery({
+    queryKey: ["compliance-branches"],
+    queryFn: async () => rowsOf((await api.get("/branches")).data) as Branch[],
+    retry: false,
+  });
   const evidence = useQuery({
     queryKey: ["compliance-evidence", status],
     queryFn: async () => rowsOf((await api.get("/compliance/evidence", {
@@ -68,7 +71,11 @@ export default function ComplianceEvidencePage() {
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!file || !controlId) throw new Error("Choose a control and a PDF, PNG or JPEG evidence file.");
+      if (!controlId) throw new Error("Choose an internal control.");
+      const fileError = validateComplianceEvidenceFile(file);
+      if (fileError) throw new Error(fileError);
+      if (description.trim().length === 0 || description.trim().length > 2000)
+        throw new Error("Enter an evidence description of up to 2,000 characters.");
       const data = new FormData();
       data.append("file", file);
       data.append("controlId", controlId);
@@ -115,8 +122,11 @@ export default function ComplianceEvidencePage() {
             {controlsList.map(item => <option key={item.id} value={item.id}>{item.code} · {item.title}</option>)}
           </select>
         </label>
-        <label>Branch ID (optional for tenant-wide evidence)
-          <input value={branchId} onChange={event => setBranchId(event.target.value)} placeholder="Branch UUID" />
+        <label>Branch scope (optional for tenant-wide evidence)
+          <select value={branchId} onChange={event => setBranchId(event.target.value)}>
+            <option value="">Tenant-wide evidence</option>
+            {(branches.data ?? []).map(branch => <option key={branch.id} value={branch.id}>{branch.name}{branch.code ? ` · ${branch.code}` : ""}</option>)}
+          </select>
         </label>
         <label>Evidence description
           <textarea required maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the control period, process and what the file supports."/>
@@ -137,7 +147,7 @@ export default function ComplianceEvidencePage() {
         <option value="all">All statuses</option><option value="Submitted">Submitted</option><option value="Accepted">Accepted</option><option value="Rejected">Rejected</option>
       </select>
     </div>
-    {controls.isLoading || evidence.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : controls.isError || evidence.isError ?
+    {controls.isLoading || branches.isLoading || evidence.isLoading ? <div className="module-skeleton"><i/><i/><i/></div> : controls.isError || evidence.isError ?
       <div className="module-empty"><h2>Compliance evidence unavailable</h2><p>Check your documents.read permission and backend deployment.</p><button className="module-refresh" onClick={() => { void refresh(); }}>Retry</button></div> :
       items.length === 0 ? <div className="module-empty"><FileCheck2 size={24}/><h2>No evidence submitted</h2><p>Submit a control document to begin the review trail.</p></div> :
       <div className="module-table-wrap"><table className="module-table">
