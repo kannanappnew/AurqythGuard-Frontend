@@ -37,10 +37,13 @@ function dateValue(input?: string) {
   const date = new Date(input);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
 }
-export default function DeviceManagementPage() {
+export default function DeviceManagementPage({ initialSection = "all" }: { initialSection?: "all" | "devices" | "sessions" }) {
+  const showDevices = initialSection !== "sessions";
+  const showSessions = initialSection !== "devices";
   const client = useQueryClient();
   const devicesQuery = useQuery({
     queryKey: ["employee-devices"],
+    enabled: showDevices,
     queryFn: async () => {
       const response = await api.get("/devices");
       return listOf<Device>(response.data);
@@ -48,6 +51,7 @@ export default function DeviceManagementPage() {
   });
   const sessionsQuery = useQuery({
     queryKey: ["identity-sessions"],
+    enabled: showSessions,
     queryFn: async () => {
       const response = await api.get("/identity/sessions");
       return listOf<Session>(response.data);
@@ -72,11 +76,11 @@ export default function DeviceManagementPage() {
     <section className="module-workspace">
       <div className="module-heading">
         <div>
-          <div className="module-kicker"><Fingerprint size={13} /> DEVICE TRUST & ACCESS CONTROL</div>
-          <h1>Devices and sessions<span>.</span></h1>
-          <p>Review registered employee devices and sign-in sessions. Revoke access if a device is lost or a session is no longer trusted.</p>
+          <div className="module-kicker"><Fingerprint size={13} /> {initialSection === "sessions" ? "IDENTITY & SESSION SECURITY" : initialSection === "devices" ? "DEVICE TRUST & ACCESS CONTROL" : "DEVICE TRUST & ACCESS CONTROL"}</div>
+          <h1>{initialSection === "sessions" ? "Authentication sessions" : initialSection === "devices" ? "Registered devices" : "Devices and sessions"}<span>.</span></h1>
+          <p>{initialSection === "sessions" ? "Review recent sign-ins, inspect safe device and network metadata, and revoke sessions that are no longer trusted." : initialSection === "devices" ? "Review registered employee devices and revoke device trust when hardware is lost or no longer authorized." : "Review registered employee devices and sign-in sessions. Revoke access if a device is lost or a session is no longer trusted."}</p>
         </div>
-        <button className="module-refresh" onClick={() => { void devicesQuery.refetch(); void sessionsQuery.refetch(); }} disabled={devicesQuery.isFetching || sessionsQuery.isFetching}>
+        <button className="module-refresh" onClick={() => { if (showDevices) void devicesQuery.refetch(); if (showSessions) void sessionsQuery.refetch(); }} disabled={(showDevices && devicesQuery.isFetching) || (showSessions && sessionsQuery.isFetching)}>
           <RefreshCw size={14} /> Refresh
         </button>
       </div>
@@ -86,7 +90,7 @@ export default function DeviceManagementPage() {
         <span>Session history shows device and network metadata only. Raw refresh tokens are never returned. Revoking a session prevents future refresh; an already-issued access token remains valid until it expires.</span>
       </div>
 
-      <section>
+      {showDevices && <section>
         <div className="module-section-heading">
           <div><h2>Registered devices</h2><p>Device trust and registration status.</p></div>
         </div>
@@ -107,9 +111,9 @@ export default function DeviceManagementPage() {
           })}</div>}
         {revokeDevice.isError && <div className="customer-action-error">Device revocation failed. Verify your access permissions.</div>}
         {revokeDevice.isSuccess && <div className="customer-action-success">Device access revoked.</div>}
-      </section>
+      </section>}
 
-      <section className="mt-8">
+      {showSessions && <section className="mt-8">
         <div className="module-section-heading">
           <div><h2>Sign-in sessions</h2><p>Recent refresh-token sessions for your account, including revoked and expired entries.</p></div>
           {sessions.some(session => session.isActive) && <button className="device-revoke" disabled={revokeAllSessions.isPending} onClick={() => { if (window.confirm("Revoke all active sign-in sessions? You may need to sign in again on every device.")) revokeAllSessions.mutate(); }}><XCircle size={13} /> Revoke all sessions</button>}
@@ -131,7 +135,7 @@ export default function DeviceManagementPage() {
         {revokeSession.isError && <div className="customer-action-error">Session revocation failed. Refresh the session list and try again.</div>}
         {revokeAllSessions.isError && <div className="customer-action-error">Could not revoke all sessions. Refresh and try again.</div>}
         {revokeAllSessions.isSuccess && <div className="customer-action-success">All active sessions were revoked.</div>}
-      </section>
+      </section>}
     </section>
   );
 }

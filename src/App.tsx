@@ -308,7 +308,9 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
           ) : portal === "company" && active === "Live operations" ? (
             <LiveOperationsPage />
           ) : portal === "company" && active === "Employee devices" ? (
-            <DeviceManagementPage />
+            <DeviceManagementPage initialSection="devices" />
+          ) : portal === "company" && active === "Authentication sessions" ? (
+            <DeviceManagementPage initialSection="sessions" />
           ) : portal === "company" && role === "Field Employee" && active === "Attendance" ? (
             <EmployeeSelfServicePage initialTab="attendance" />
           ) : portal === "company" && active === "Attendance" ? (
