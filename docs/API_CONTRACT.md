@@ -178,3 +178,9 @@ The UI must not issue requests to absent endpoints or present local/demo values 
 4. Start the web client on `http://localhost:5173`.
 
 Production must use HTTPS for both frontend and API, an exact HTTPS CORS origin, and persistent secure Data Protection keys. Never put database, JWT, bootstrap, webhook or SMTP secrets in frontend environment variables. Authenticated responses must not be cached by the PWA service worker.
+
+## Platform announcements
+
+- Platform administrators can create drafts, publish or archive announcements from the Platform announcements workspace. Draft creation supports global or single-tenant targeting, severity and an optional expiry.
+- Company users can open Platform announcements from the Notification centre. Only published, active announcements addressed to their tenant or all tenants are returned; acknowledgements are recorded per authenticated user.
+- Platform publishing requires the server-side Entra platform-admin allowlist. Tenant reads and acknowledgements use authenticated tenant/user context and PostgreSQL RLS.
