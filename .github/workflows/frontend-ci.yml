@@ -57,9 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           docker run --detach --name aurqythguard-web-smoke --publish 127.0.0.1:8080:8080 aurqythguard-web:ci
-          trap 'docker rm --force aurqythguard-web-smoke >/dev/null 2>&1 || true' EXIT
+          cleanup() {
+            docker logs aurqythguard-web-smoke || true
+            docker rm --force aurqythguard-web-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
 
-          test "$(docker inspect --format '{{.Config.User}}' aurqythguard-web-smoke)" = "nginx"
+          runtime_uid="$(docker exec aurqythguard-web-smoke id -u)"
+          test "$runtime_uid" != "0"
 
           ready=false
           for attempt in {1..20}; do
@@ -69,7 +74,11 @@ jobs:
             fi
             sleep 1
           done
-          test "$ready" = true
+          if [ "$ready" != true ]; then
+            echo "Container did not become healthy; diagnostic output follows."
+            docker logs aurqythguard-web-smoke
+            exit 1
+          fi
 
           curl --fail --silent --show-error http://127.0.0.1:8080/does-not-exist-route | grep -qi "<html"
           curl --fail --silent --show-error --head http://127.0.0.1:8080/does-not-exist-route | grep -qi "^X-Content-Type-Options: nosniff"
