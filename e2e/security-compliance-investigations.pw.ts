@@ -72,7 +72,7 @@ test("HR Admin reviews a pending investigation without investigator access", asy
       return;
     }
     if (url.pathname.endsWith("/identity/me/navigation")) {
-      await response(route, { items: [], version: "test-role-fallback" });
+      await response(route, { items: [{ group: "ORGANISATION", label: "Employees", icon: "users" }], version: "test-server-navigation" });
       return;
     }
     if (url.pathname.endsWith("/dashboard/overview")) {
