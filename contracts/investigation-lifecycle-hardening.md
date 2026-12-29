@@ -25,3 +25,8 @@ A risk signal is a factual human-reviewed indicator, not proof of fraud. Employe
 - A Finding entry must select a subject employee. The backend verifies the employee belongs to the same tenant and branch as the investigation.
 - Recommendations must reference a finding linked to the same employee. An independent HR administrator must accept/reject the recommendation with a required rationale. The recommender cannot review their own recommendation.
 - Investigation close controls remain disabled while any recommendation is awaiting HR review. Backend enforcement is authoritative.
+
+
+## Dedicated reviewer permission
+
+The HR pending-review workspace is gated by `investigation.decisions.review`, not `hr.manage`. This lets an explicitly assigned reviewer see pending recommendation context and evidence within their authorized branches without receiving payroll, employee lifecycle or general investigation permissions. The review route's permission is separate from the `support.investigate` permission used to operate the investigation itself.

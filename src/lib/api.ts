@@ -24,6 +24,11 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   if (accessToken && !config.headers.Authorization) config.headers.Authorization = `Bearer ${accessToken}`;
+  // The shared client defaults to JSON. Let the browser set the multipart boundary
+  // whenever a caller posts FormData so ASP.NET [FromForm] binding works correctly.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
   return config;
 });
 

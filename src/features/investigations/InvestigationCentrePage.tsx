@@ -39,7 +39,7 @@ function nextAction(status: string): string | null {
   return status.toLowerCase() === "open" ? "start" : null;
 }
 
-export default function InvestigationCentrePage({ canReviewDecisions = false }: { canReviewDecisions?: boolean }) {
+export default function InvestigationCentrePage({ canReviewDecisions = false, currentUserId = "" }: { canReviewDecisions?: boolean; currentUserId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -263,7 +263,7 @@ export default function InvestigationCentrePage({ canReviewDecisions = false }: 
                       <span>{value(decision, "rationale")}</span>
                       <small>Finding {value(decision, "findingEntryId")} · Recommended by {value(decision, "recommendedByUserId")}</small>
                       {review ? <><span>HR outcome: {value(review, "decision")}</span><small>{value(review, "note")} · {dateLabel(value(review, "reviewedAt"))}</small></> :
-                        canReviewDecisions ? <><span>Awaiting independent HR review</span><label>Mandatory HR review rationale<textarea maxLength={2000} value={decisionReviewNotes[value(decision, "id")] ?? ""} onChange={event => setDecisionReviewNotes(v => ({ ...v, [value(decision, "id")]: event.target.value }))}/></label><div className="module-toolbar"><button type="button" className="module-create" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Accepted" })}>Accept</button><button type="button" className="module-refresh" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Rejected" })}>Reject</button></div></> :
+                        canReviewDecisions && value(decision, "recommendedByUserId") !== currentUserId ? <><span>Awaiting independent HR review</span><label>Mandatory HR review rationale<textarea maxLength={2000} value={decisionReviewNotes[value(decision, "id")] ?? ""} onChange={event => setDecisionReviewNotes(v => ({ ...v, [value(decision, "id")]: event.target.value }))}/></label><div className="module-toolbar"><button type="button" className="module-create" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Accepted" })}>Accept</button><button type="button" className="module-refresh" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Rejected" })}>Reject</button></div></> :
                         <small>Awaiting an independent review by an authorized HR administrator.</small>}
                     </article>;
                   })}
@@ -278,7 +278,7 @@ export default function InvestigationCentrePage({ canReviewDecisions = false }: 
                     </select>
                   </label>
                   <label>Recommendation
-                    <select value={decisionRecommendation} onChange={event => setDecisionRecommendation(event.target.value)}>
+                    <select data-testid="investigation-decision-recommendation" value={decisionRecommendation} onChange={event => setDecisionRecommendation(event.target.value)}>
                       <option value="NoAction">No action</option><option value="Coaching">Coaching</option><option value="WrittenWarning">Written warning</option><option value="FurtherReview">Further review</option>
                     </select>
                   </label>

@@ -27,6 +27,7 @@ const EmployeeSelfServicePage = lazy(() => import("./features/employee/EmployeeS
 const CustomerPortal = lazy(() => import("./features/customer/CustomerPortal"));
 const CustomerQrIssuerPage = lazy(() => import("./features/customer/CustomerQrIssuerPage"));
 const InvestigationCentrePage = lazy(() => import("./features/investigations/InvestigationCentrePage"));
+const InvestigationDecisionReviewsPage = lazy(() => import("./features/investigations/InvestigationDecisionReviewsPage"));
 const ComplianceEvidencePage = lazy(() => import("./features/compliance/ComplianceEvidencePage"));
 const PlatformSecurityCompliancePage = lazy(() => import("./features/platform/PlatformSecurityCompliancePage"));
 const SupportDeskPage = lazy(() => import("./features/support/SupportDeskPage"));
@@ -92,6 +93,7 @@ const navGroups = [
   { title: "HR & PEOPLE", items: [
     { label: "HR & payroll", icon: Wallet }, { label: "Document lifecycle", icon: FileText }, { label: "Payroll periods", icon: Wallet }, { label: "Office attendance", icon: MapPinned },
     { label: "Employee onboarding", icon: Users }, { label: "Approvals", icon: Check },
+    { label: "Investigation decision reviews", icon: ShieldCheck },
     { label: "Tickets", icon: LifeBuoy }, { label: "Territory analytics", icon: FileBarChart },
     { label: "My requests", icon: CalendarDays }, { label: "My payslips", icon: Wallet }, { label: "My documents", icon: FileBarChart },
   ]},
@@ -158,12 +160,15 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     "Attendance":"attendance","Schedules & shifts":"schedules","Customers & visits":"customers-visits",
     "Routes & territories":"routes","Tasks & campaigns":"tasks","Verification":"verification",
     "Risk & investigations":"risk","Expenses & incentives":"expenses","Reports & analytics":"reports",
-    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Roles & permissions":"roles","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics","HR & payroll":"hr-payroll","Document lifecycle":"hr-payroll","Payroll periods":"hr-payroll","Office attendance":"office-attendance","Employee onboarding":"employee-onboarding","Approvals":"hr-approvals","Tickets":"tickets","Territory analytics":"territory-analytics","My requests":"my-requests","My payslips":"my-payslips","My documents":"my-documents"
+    "Settings":"settings","Privacy & compliance":"privacy","Audit log":"audit","Platform announcements":"announcements","Security & compliance":"compliance","Branches":"branches","Departments":"departments","Territories":"territories","Company policies":"policies","Roles & permissions":"roles","Employee devices":"devices","Authentication sessions":"sessions","Leave & breaks":"leave","Geofences":"geofences","Activity timeline":"activity","Customer QR codes":"customer-qr","Dynamic verification":"dynamic-verification","Visit evidence":"visit-evidence","Customer discovery":"customer-discovery","Visit lifecycle":"visit-lifecycle","Fraud rules":"fraud-rules","Device integrity":"device-integrity","Identity verification":"identity-verification","Collusion patterns":"collusion","Evidence & audit":"evidence-audit","Risk scoring":"risk-scoring","Investigation centre":"investigations","Investigation decision reviews":"investigation-reviews","Campaigns":"campaigns","Leads & sales":"sales","Performance analytics":"performance","Daily reports":"daily-reports","Reimbursements":"reimbursements","Incentives":"incentives","Notifications":"notifications","Advanced analytics":"advanced-analytics","HR & payroll":"hr-payroll","Document lifecycle":"hr-payroll","Payroll periods":"hr-payroll","Office attendance":"office-attendance","Employee onboarding":"employee-onboarding","Approvals":"hr-approvals","Tickets":"tickets","Territory analytics":"territory-analytics","My requests":"my-requests","My payslips":"my-payslips","My documents":"my-documents"
   };
   const allowedForRole = roleFallbackModules[role] ?? [];
   const roleFilteredNav = navGroups.map(group => ({
     ...group,
-    items: group.items.filter(item => item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")),
+    items: group.items.filter(item =>
+      (item.label === "Overview" || allowedForRole.includes(moduleIdByLabel[item.label] ?? "")) &&
+      (item.label !== "Investigation decision reviews" || session.permissions.includes("investigation.decisions.review"))
+    ),
   })).filter(group => group.items.length > 0);
   const navIconMap: Record<string, typeof Users> = {
     dashboard: LayoutDashboard, map: MapPinned, employees: Users, attendance: Clock3,
@@ -197,6 +202,16 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     if (!billingGroup) { billingGroup = { title: "ACCOUNT & BILLING", items: [] }; serverNavGroupsWithPeopleOps.push(billingGroup); }
     if (!billingGroup.items.some(item => item.label === "Billing & invoices")) billingGroup.items.push({ label: "Billing & invoices", icon: FileText });
   }
+  }
+  if (session.permissions.includes("investigation.decisions.review")) {
+    let reviewGroup = serverNavGroupsWithPeopleOps.find(group => /hr|people|human resources|investigation|support/i.test(group.title));
+    if (!reviewGroup) {
+      reviewGroup = { title: "HR & PEOPLE", items: [] };
+      serverNavGroupsWithPeopleOps.push(reviewGroup);
+    }
+    if (!reviewGroup.items.some(item => item.label === "Investigation decision reviews")) {
+      reviewGroup.items.push({ label: "Investigation decision reviews", icon: ShieldCheck });
+    }
   }
   const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroupsWithPeopleOps : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
@@ -338,8 +353,10 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
             <ReportsAnalyticsPage reportKind={active === "Performance analytics" ? "performance" : active === "Daily reports" ? "daily" : active === "Advanced analytics" ? "advanced" : active === "Territory analytics" ? "territory" : "overview"} />
           ) : portal === "company" && active === "Privacy & compliance" && ["Company Owner", "Company Admin", "HR Admin"].includes(role) ? (
             <ComplianceEvidencePage />
+          ) : portal === "company" && active === "Investigation decision reviews" && session.permissions.includes("investigation.decisions.review") ? (
+            <InvestigationDecisionReviewsPage />
           ) : portal === "company" && active === "Investigation centre" ? (
-            <InvestigationCentrePage canReviewDecisions={["Company Owner", "Company Admin", "HR Admin"].includes(role)} />
+            <InvestigationCentrePage canReviewDecisions={session.permissions.includes("investigation.decisions.review")} currentUserId={session.id} />
           ) : portal === "company" && active === "Tickets" && role !== "Field Employee" ? (
             <SupportDeskPage />
           ) : portal === "company" && role === "Field Employee" && (active === "My requests" || active === "Leave & breaks") ? (
