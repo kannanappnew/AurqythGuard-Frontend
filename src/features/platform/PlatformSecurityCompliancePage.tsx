@@ -172,7 +172,6 @@ export default function PlatformSecurityCompliancePage() {
       <div className="module-toolbar">
         <label>From <input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)}/></label>
         <label>To <input type="date" value={to} min={from} max={new Date().toISOString().slice(0,10)} onChange={e => setTo(e.target.value)}/></label>
-        <select value={outcome} onChange={e => setOutcome(e.target.value)}><option value="all">All outcomes</option><option>Success</option><option>Denied</option><option>Failure</option></select>
         <select aria-label="Outcome filter" value={outcome} onChange={e => setOutcome(e.target.value)}><option value="all">All outcomes</option><option>Success</option><option>Denied</option><option>Failure</option></select>
         <select aria-label="Severity filter" value={severity} onChange={e => setSeverity(e.target.value)}><option value="all">All severity</option><option>Info</option><option>Warning</option><option>Critical</option></select>
         <label>Event type <input aria-label="Event type filter" value={eventType} onChange={e => setEventType(e.target.value)} placeholder="password_login_denied"/></label>
