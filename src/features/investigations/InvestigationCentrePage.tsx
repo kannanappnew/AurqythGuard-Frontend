@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Download, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, FileSearch, MessageSquare, RefreshCw, ShieldCheck, Ticket, Upload, ClipboardList } from "lucide-react";
 import { api } from "../../lib/api";
 import InvestigationLifecyclePanel from "./InvestigationLifecyclePanel";
 
@@ -39,7 +39,7 @@ function nextAction(status: string): string | null {
   return status.toLowerCase() === "open" ? "start" : null;
 }
 
-export default function InvestigationCentrePage() {
+export default function InvestigationCentrePage({ canReviewDecisions = false }: { canReviewDecisions?: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -263,7 +263,8 @@ export default function InvestigationCentrePage() {
                       <span>{value(decision, "rationale")}</span>
                       <small>Finding {value(decision, "findingEntryId")} · Recommended by {value(decision, "recommendedByUserId")}</small>
                       {review ? <><span>HR outcome: {value(review, "decision")}</span><small>{value(review, "note")} · {dateLabel(value(review, "reviewedAt"))}</small></> :
-                        <><span>Awaiting independent HR review</span><label>Mandatory HR review rationale<textarea maxLength={2000} value={decisionReviewNotes[value(decision, "id")] ?? ""} onChange={event => setDecisionReviewNotes(v => ({ ...v, [value(decision, "id")]: event.target.value }))}/></label><div className="module-toolbar"><button type="button" className="module-create" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Accepted" })}>Accept</button><button type="button" className="module-refresh" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Rejected" })}>Reject</button></div></>}
+                        canReviewDecisions ? <><span>Awaiting independent HR review</span><label>Mandatory HR review rationale<textarea maxLength={2000} value={decisionReviewNotes[value(decision, "id")] ?? ""} onChange={event => setDecisionReviewNotes(v => ({ ...v, [value(decision, "id")]: event.target.value }))}/></label><div className="module-toolbar"><button type="button" className="module-create" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Accepted" })}>Accept</button><button type="button" className="module-refresh" disabled={reviewDecision.isPending || !(decisionReviewNotes[value(decision, "id")] ?? "").trim()} onClick={() => reviewDecision.mutate({ id: value(decision, "id"), decision: "Rejected" })}>Reject</button></div></> :
+                        <small>Awaiting an independent review by an authorized HR administrator.</small>}
                     </article>;
                   })}
                 <form className="investigation-note-form" onSubmit={event => { event.preventDefault(); createDecision.mutate(); }}>
@@ -347,7 +348,7 @@ export default function InvestigationCentrePage() {
                 {uploadEvidence.isError && <div className="customer-action-error">Evidence upload failed. Check file type, size and investigation access.</div>}
                 {downloadEvidence.isError && <div className="customer-action-error">Evidence download failed. Check investigation access and file availability.</div>}
                 {notice && <div className="customer-action-success">{notice}</div>}
-                {addEntry.isError || transition.isError || closeCase.isError || reopenCase.isError ? <div className="customer-action-error">The server rejected the investigation update: {String((closeCase.error as Error | null)?.message ?? (reopenCase.error as Error | null)?.message ?? "Check permissions, outstanding work and the current state, then retry.")}</div> : null}
+                {addEntry.isError || createDecision.isError || reviewDecision.isError || transition.isError || closeCase.isError || reopenCase.isError ? <div className="customer-action-error">The server rejected the investigation update: {String((createDecision.error as Error | null)?.message ?? (reviewDecision.error as Error | null)?.message ?? (closeCase.error as Error | null)?.message ?? (reopenCase.error as Error | null)?.message ?? "Check permissions, outstanding work and the current state, then retry.")}</div> : null}
               </aside>
             </div>
             <InvestigationLifecyclePanel investigationId={selected} />
