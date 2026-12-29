@@ -39,7 +39,7 @@ function nextAction(status: string): string | null {
   return status.toLowerCase() === "open" ? "start" : null;
 }
 
-export default function InvestigationCentrePage({ canReviewDecisions = false }: { canReviewDecisions?: boolean }) {
+export default function InvestigationCentrePage({ canReviewDecisions = false, currentUserId = "" }: { canReviewDecisions?: boolean; currentUserId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
