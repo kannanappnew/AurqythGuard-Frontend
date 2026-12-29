@@ -120,7 +120,8 @@ The public application flow does not create a tenant or local-password account. 
 - Support queue and ticket creation: `GET/POST /support/tickets`; employee self-service queue: `GET /support/tickets/me`.
 - Ticket detail/messages, assignment and state changes are exposed under `/support/tickets/{ticketId}`.
 - Ticket-linked investigations: `POST /support/tickets/{ticketId}/investigations`, `GET /support/investigations`, investigation detail, entries and state changes.
-- Investigation entries support notes, findings and pre-existing application-managed evidence references. There is no multipart evidence-upload, fraud scoring, employee-explanation request, customer-confirmation request or appeal decision API.
+- Investigation governance includes human-reviewed risk signals and review actions, employee explanation requests and responses, customer confirmations and responses, employee appeals and appeal decisions.
+- These APIs do not produce automated fraud scores or disciplinary decisions. Immutable binary evidence upload, chain-of-custody controls and legally governed evidence retention remain separate acceptance gaps.
 
 ### Notifications and platform administration
 - Notification inbox: `GET /notifications/inbox`, unread count, mark-read, acknowledgement, read-all and archive.
@@ -161,9 +162,7 @@ The public application flow does not create a tenant or local-password account. 
 The following capabilities still need backend implementation or configured-environment acceptance before the related UI can be considered fully operational:
 
 - Document signing, qualified electronic signatures, company letterhead generation and legally controlled signature evidence. Employee file upload/download, templates, assignments, acknowledgements and retention workflows are implemented; acknowledgement is not a qualified e-signature.
-- Full fraud case management: risk-signal ingestion/scoring, employee explanation requests, customer confirmation, immutable evidence lifecycle, findings/disciplinary decisions and appeals. The implemented investigation API is ticket-linked support investigation and evidence management, not a complete fraud adjudication platform.
-- Identity session history and a full user-visible session/device revocation history beyond existing refresh-token rotation and device registration controls.
-- Configurable geofence alert thresholds and alert lifecycle APIs. Geofence creation and GPS attendance checks are implemented.
+- Advanced fraud-case adjudication: human-reviewed risk signals, employee explanation and customer-confirmation workflows, employee appeals and review decisions are implemented. The remaining gaps are immutable binary evidence upload/chain-of-custody management, independent findings and a governed disciplinary decision workflow. Risk signals are not automated fraud scores.
 - Authentication/security-event telemetry, announcements and compliance evidence management.
 - Additional advanced analytics beyond the implemented overview, attendance, CRM, visit, performance and territory reports.
 - External push/email/SMS provider delivery in a configured environment. Notification preferences, inbox acknowledgements and delivery suppression are implemented, but real provider credentials/adapters remain operator configuration and acceptance gates.
