@@ -203,6 +203,16 @@ function DashboardApp({session,onLogout}:{session:ValidatedSession;onLogout:()=>
     if (!billingGroup.items.some(item => item.label === "Billing & invoices")) billingGroup.items.push({ label: "Billing & invoices", icon: FileText });
   }
   }
+  if (session.permissions.includes("investigation.decisions.review")) {
+    let reviewGroup = serverNavGroupsWithPeopleOps.find(group => /hr|people|human resources|investigation|support/i.test(group.title));
+    if (!reviewGroup) {
+      reviewGroup = { title: "HR & PEOPLE", items: [] };
+      serverNavGroupsWithPeopleOps.push(reviewGroup);
+    }
+    if (!reviewGroup.items.some(item => item.label === "Investigation decision reviews")) {
+      reviewGroup.items.push({ label: "Investigation decision reviews", icon: ShieldCheck });
+    }
+  }
   const groups = portal === "platform" ? platformNav : portal === "customer" ? customerNav : serverNavGroups.length ? serverNavGroupsWithPeopleOps : roleFilteredNav;
   const showHomeDashboard = portal === "company" && active === "Overview";
   const title = active === "Overview" || active === "Platform overview" ? `Good morning, ${session.displayName.split(" ")[0]}` : active;
